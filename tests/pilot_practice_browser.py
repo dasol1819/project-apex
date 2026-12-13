@@ -31,6 +31,84 @@ def check_book(page, out, lite):
     page.locator("#practice-track").select_option("classic")
 
 
+def short_course(route):
+    """Only space the test gates closer. Keep the app, physics, scoring and storage real."""
+    response = route.fetch()
+    source = response.text()
+    marker = 'this.rivals=buildField(this.plan,setup);'
+    assert source.count(marker) == 1
+    source = source.replace(marker, marker + """
+      this.plan.route.forEach((g,i)=>Object.assign(g, {
+        x:this.plan.x, y:this.plan.y, z:this.plan.z-210-i*110, gold:null
+      }));
+    """)
+    route.fulfill(response=response, body=source)
+
+
+def check_league(page, base, out, lite):
+    page.locator('#gp-quick').click()
+    lobby = page.locator('#gp-dialog[open]')
+    assert lobby.evaluate('d=>d.scrollWidth<=d.clientWidth+1')
+    assert page.locator('#gp-type option').count() == 17
+    assert page.locator('#gp-tiers button:disabled').count() == 2
+    page.locator('#gp-stages button').nth(2).click()
+    assert '호라이즌' in page.locator('#gp-name').inner_text()
+    assert '블루 코스트' in page.locator('#gp-launch').inner_text()
+    page.locator('#gp-type').select_option('16')
+    page.screenshot(path=str(out/f"gp-{'lite' if lite else '3d'}.png"))
+    page.locator('#gp-launch').click()
+    page.wait_for_selector('#gp-hud')
+    page.wait_for_selector('#gp-focus:enabled')
+    assert page.locator('#gp-dots i').count() == 9
+    if lite:
+        page.locator('#gp-focus').tap()
+    else:
+        page.keyboard.press('F4')
+    page.wait_for_selector('#gp-focus.engaged')
+    page.screenshot(path=str(out/f"race-{'lite' if lite else '3d'}.png"))
+    page.keyboard.press('p')
+    page.wait_for_selector('#gp-lobby')
+    assert not page.locator('#practice-slow').is_visible()
+    assert not page.locator('#practice-time-tools').is_visible()
+    page.locator('#gp-lobby').click()
+    assert page.locator('#gp-type').is_disabled()
+    page.locator('#gp-restart').click()
+    page.locator('#gp-cancel').click()
+    assert page.locator('#gp-type').is_disabled()
+    if not lite:
+        return
+    # New document loads the season stored by the unmodified game above.
+    page.route('**/league-core.js*', short_course)
+    url = base+'/?screen=league&aircraft=0&lite=1'
+    page.goto(url, wait_until='domcontentloaded')
+    page.wait_for_selector('#gp-dialog[open]')
+    assert page.locator('#gp-type').input_value() == '16'
+    page.locator('#gp-launch').click()
+    for i, name in enumerate(['블루 코스트', '리버 밸리', '호라이즌']):
+        page.wait_for_selector('#gp-result[open]')
+        assert name in page.locator('#gp-event').inner_text()
+        assert page.locator('#gp-classification .gp-line').count() == 6
+        assert 'XP' in page.locator('#gp-earned').inner_text()
+        assert page.locator('#gp-result').evaluate('d=>d.scrollWidth<=d.clientWidth+1')
+        if i == 0:
+            page.reload(wait_until='domcontentloaded')
+            page.wait_for_selector('#gp-dialog[open]')
+            assert 'R02' in page.locator('#gp-launch').inner_text()
+            assert '135 /' in page.locator('#gp-xp').inner_text()
+            page.locator('#gp-launch').click()
+        elif i == 1:
+            page.locator('#gp-next').click()
+        else:
+            page.screenshot(path=str(out/'gp-podium.png'))
+            assert '마스터' in page.locator('#gp-earned').inner_text()
+            page.locator('#gp-exit').click()
+    page.wait_for_selector('#gp-dialog[open]')
+    assert not page.locator('#gp-type').is_disabled()
+    assert '시즌 1회' in page.locator('#gp-record').inner_text()
+    assert '505 /' in page.locator('#gp-xp').inner_text()
+    assert page.locator('#gp-tiers button:disabled').count() == 1
+
+
 def check_school(browser, base, out):
     results = []
     for lite in (False, True):
@@ -140,6 +218,7 @@ def check_school(browser, base, out):
         page.locator("#exit-flight").click()
         page.wait_for_selector(".preflight #practice-quick")
         assert not page.locator("#practice-strip").is_visible()
+        check_league(page, base, out, lite)
         assert not errors, errors
         results.append("instruments" if lite else "webgl")
         ctx.close()
