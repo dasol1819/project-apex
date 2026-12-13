@@ -15,8 +15,9 @@ const testModule=new WebAssembly.Module(readFileSync('public/flight.wasm'));
 const sim=new WebAssembly.Instance(testModule,{env:{pow:Math.pow,atan2:Math.atan2,asin:Math.asin,external_terrain:heightAt}}).exports;
 const state=()=>new Float64Array(sim.memory.buffer,sim.get_state(),104);
 const store=new Map(),storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
-const extended=process.argv.includes('--extended'),dt=1/120;
-const results={identicalRestores:0,worstCrosswind:0,worstGust:0,windRuns:0,courseFinishes:0,freeStarts:0};
+const allWeather=process.argv.includes('--all-weather');
+const extended=allWeather||process.argv.includes('--extended'),dt=1/120;
+const results={identicalRestores:0,worstCrosswind:0,worstGust:0,windRuns:0,courseFinishes:0,retriedCourses:0,freeStarts:0};
 function begin(type,course,options={}){
  const setup={type,course,difficulty:'normal',weather:0,map:'ocean',...options};
  const {weather,map}=setup;
@@ -109,20 +110,34 @@ for(const map of (extended?['ocean','stalingrad']:['ocean']))for(const weather o
   results[key]=Math.max(offset,results[key]);results.windRuns++;
  }
 }
-for(const map of (extended?['ocean','stalingrad']:['stalingrad']))for(const track of Object.keys(tracks))for(const difficulty of ['normal','hard']){
+function flyCourse(type,options,profile){
+ const f=begin(type,'slalom',options);
+ let throttle=f.plan.throttle;
+ if(type===8)throttle=options.track==='switchback'?.41:.46;
+ if(type===0&&options.track==='switchback')throttle=.31;
+ const [power=throttle,span=350,offset=.025]=profile;
+ for(let i=0;i<240*120&&!f.done&&!f.missed&&!state()[33];i++){
+  const p=state(),g=f.next,x=g.x-p[0],z=g.z-p[2],y=g.y-p[1];
+  const d=Math.max(span,Math.hypot(x,y,z));
+  step(f,x/d,y/d+offset,Math.min(-.91,z/d),power);
+ }
+ return f;
+}
+for(const map of (extended?['ocean','stalingrad']:['stalingrad']))for(const weather of (allWeather?[0,1,2]:[0]))
+for(const track of Object.keys(tracks))for(const difficulty of ['normal','hard']){
  for(const type of (extended?Array.from({length:17},(_,i)=>i):[16])){
-  const f=begin(type,'slalom',{map,track,difficulty});
-  // A scripted pilot supplies ordinary direction and power inputs to the
-  // physics engine. Use lower power in tighter turns on the heavier rig.
-  let throttle=f.plan.throttle;
-  if(type===8)throttle=track==='switchback'?.41:.46;
-  if(type===0&&track==='switchback')throttle=.31;
-  for(let i=0;i<240*120&&!f.done&&!f.missed&&!state()[33];i++){
-   const p=state(),g=f.next,x=g.x-p[0],z=g.z-p[2],y=g.y-p[1];
-   const d=Math.max(350,Math.hypot(x,y,z));
-   step(f,x/d,y/d+.025,Math.min(-.91,z/d),throttle);
+  // Test reachability with ordinary pilot inputs. Retain the strict calm
+  // regression. In wind, a missed gate may require a slower approach.
+  const options={map,track,difficulty,weather};
+  let f=flyCourse(type,options,[]);
+  if(weather&&f.missed){
+   results.retriedCourses++;
+   for(const profile of [[.35],[.32],[.35,500,.015]]){
+    f=flyCourse(type,options,profile);
+    if(f.done||!f.missed)break;
+   }
   }
-  assert.ok(f.done&&f.record&&f.saved,`gates ${map} ${track} ${difficulty} type ${type} passed ${f.splits.length}`);
+  assert.ok(f.done&&f.record&&f.saved,`gates ${map} ${track} ${difficulty} wind ${weather} type ${type} passed ${f.splits.length}`);
   const r=getBest(storage,f.setup);
   assert.equal(r.splits.length,8);assert.ok(r.trace?.length>100);
   assert.equal(r.time,f.elapsed);assert.ok(Math.abs(ghostAt(r,r.time)[2]-f.plan.route[7].z)<1);
