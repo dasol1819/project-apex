@@ -11,7 +11,7 @@ export const tracks=Object.freeze({
  waves:[[0,0],[-180,160],[-500,450],[-380,280],[60,-70],[260,-215],[160,20],[0,340]],
  switchback:[[0,0],[295,50],[525,90],[-45,40],[-580,-40],[-180,0],[480,95],[0,0]]
 });
-export function flightPlan({course,type,base,difficulty='normal',track='classic',height=2100,pace='normal'}) {
+export function flightPlan({course,type,base,weather=0,difficulty='normal',track='classic',height=2100,pace='normal'}) {
  const prop=type===9,heavy=type===7||type===8;
  const approach=course==='landing',taxi=course==='runway';
  const factor=course==='free'?(pace==='quick'?1.22:pace==='slow'?.82:1):1;
@@ -28,16 +28,28 @@ export function flightPlan({course,type,base,difficulty='normal',track='classic'
     z:z-scale*(1750+i*2900),radius});
   }
  }
- return {x,y,z,speed,route,ground:taxi,approach,gear:taxi||approach||prop,
+ return {x,y,z,speed,route,weather,free:course==='free',ground:taxi,approach,gear:taxi||approach||prop,
   throttle:taxi?0:approach?.22:prop?.78:heavy?.74:.53,
   pitch:taxi?0:approach?.041:heavy?.04:prop?.025:.022};
 }
 export function spawnPractice(sim,plan){
+ // The native reset calculates the first airspeed sample immediately.
+ // Configure this flight's wind before it reads the previous flight's wind.
+ sim.set_weather(...([[0,0],[8,.35],[14,3]][plan.weather]||[0,0]));
  if(plan.ground)sim.reset_sortie_spawn(0,0,0);
  else{
   sim.reset_spawn(1);
   const a=plan.pitch/2;
-  sim.debug_set_state(plan.x,plan.y,plan.z,0,plan.approach?-plan.speed*.048:0,-plan.speed,Math.sin(a),0,0,Math.cos(a));
+  let speed=plan.speed;
+  // Free-flight presets specify TAS. Keep the timed and approach starts
+  // at their established ground speed so existing bests stay comparable.
+  for(let i=0;i<4;i++){
+   sim.debug_set_state(plan.x,plan.y,plan.z,0,plan.approach?-plan.speed*.048:0,-speed,Math.sin(a),0,0,Math.cos(a));
+   if(!plan.free||!plan.weather)break;
+   const error=plan.speed-new Float64Array(sim.memory.buffer,sim.get_state(),104)[13];
+   if(!Number.isFinite(error)||Math.abs(error)<.01)break;
+   speed+=error;
+  }
  }
 }
 export function recordKey({course,map,type,difficulty,weather,track}){

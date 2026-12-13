@@ -48,7 +48,7 @@ export function installPractice({storage,defaults,launch,isLite,units}){
   $('course-title').textContent=courses[course][0];
   $('course-copy').textContent=courses[course][1];
   $('course-where').textContent=region.value==='ocean'?'BLUE WATER':'STALINGRAD';
-  $('course-marker').textContent=p.ground?'RWY 36':altitude(p.y,u)+'  /  '+speed(p.speed,u)+' TAS';
+  $('course-marker').textContent=p.ground?'RWY 36':altitude(p.y,u)+'  /  '+speed(p.speed,u)+(p.free?' TAS':' GS');
   $('course-best').textContent=timed?(best?'개인 최고  '+formatTime(best.time)+(best.trace&&ghost.checked?' · 경로 표시 중':''):'이 조건의 첫 기록에 도전하세요.'):'';
   $('practice-renderer').textContent=isLite()?'경량 계기 비행 · 3D 모드는 WebGL 2 필요':'3D 비행 · '+AIRCRAFT[s.type].name;
   drawPlan($('course-plot'),s,p);refreshBook();

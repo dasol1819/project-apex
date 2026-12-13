@@ -34,6 +34,11 @@ function step(f,dx,dy,dz,throttle=f.plan.throttle){
  sim.set_controls(0,0,0,throttle,+f.plan.gear,0,0,1);
  sim.step(dt);f.tick(state(),dt);
 }
+// Initial samples must reflect the new weather even before the first step.
+for(const weather of [2,0,1,0]){
+ const f=begin(0,'free',{weather,pace:'slow',height:800});
+ assert.ok(Math.abs(state()[13]-f.plan.speed)<.05);
+}
 const t=new PracticeRewind(3),mem=new WebAssembly.Memory({initial:2,maximum:3}),bytes=new Uint8Array(mem.buffer);
 bytes[43]=91;bytes[5555]=21;
 const fr=t.capture(mem,0,()=>0),pin=t.capture(mem,0,()=>({v:100}),true);
@@ -150,10 +155,10 @@ for(const track of Object.keys(tracks))for(const difficulty of ['normal','hard']
   results.courseFinishes++;
  }
 }
-for(const type of (extended?Array.from({length:17},(_,i)=>i):[0,9,16]))for(const height of [800,2100,4500])for(const pace of ['slow','normal','quick']){
- const f=begin(type,'free',{height,pace}),s=state(),hold=new PathHold();
+for(const weather of (allWeather?[2,0,1]:[0]))for(const type of (extended?Array.from({length:17},(_,i)=>i):[0,9,16]))for(const height of [800,2100,4500])for(const pace of ['slow','normal','quick']){
+ const f=begin(type,'free',{height,pace,weather}),s=state(),hold=new PathHold();
  assert.equal(f.plan.y-f.setup.base.y,height);
- assert.ok(Math.abs(s[13]-f.plan.speed)<.5);
+ assert.ok(Math.abs(s[13]-f.plan.speed)<.5,`free ${type} weather ${weather} expected ${f.plan.speed} got ${s[13]}`);
  hold.start(s);
  for(let j=0;j<5*120;j++){
   const a=hold.step(state(),dt);step(f,0,Math.sin(a),-Math.cos(a));
