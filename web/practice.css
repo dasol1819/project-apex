@@ -1,0 +1,96 @@
+/* Flight school uses the existing dashboard's colours, button and safe areas. */
+.practice-open{width:100%;min-height:44px;display:flex;gap:10px;align-items:center;padding:8px 14px;color:#c8f3ff;background:#163344;border:1px solid #86c7e255;font-size:14px}
+.practice-open:hover{background:#1b455b}.practice-open small{margin-left:auto;font:11px var(--mono);letter-spacing:.05em;color:#98cddf}
+.play-option-practice{--play-accent:#97deff;background:linear-gradient(140deg,#244362,#102230);border-color:#73c8f055}
+@media(min-width:861px){.play-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.play-option{padding:24px 22px;min-height:320px}}
+@media(min-width:621px) and (max-width:860px){.play-option-practice{grid-column:1/-1;min-height:200px}}
+#practice-dialog{width:min(840px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border-radius:10px;box-shadow:0 24px 100px #0007;background:#101e2a;color:#e9f6ff}
+#practice-dialog::backdrop{background:#030c15c4}
+#practice-dialog .dialog-head,#practice-form footer{display:flex;align-items:center;justify-content:space-between;gap:12px;height:auto;padding:22px 28px}
+#practice-dialog h2{font-size:26px;letter-spacing:-.04em;margin:5px 0 0}
+#practice-close{display:grid;place-items:center;width:44px;height:44px;background:#233746;border:1px solid #a1c5d33d;border-radius:6px}
+#practice-close:hover{background:#2b485c}
+.practice-body{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:24px 28px}
+#course-grid,.practice-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#course-grid button,.practice-fields select{min-height:46px;min-width:0;border-radius:5px;background:#152938;border:1px solid #93b8ca47;font:600 14px system-ui;color:#dcecf4}
+#course-grid button[aria-pressed=true]{background:#204959;color:#b8f6ff;border-color:#79d6e9;box-shadow:inset 0 -2px 0 #79d6e9}
+#course-grid button:disabled{opacity:.42}
+#course-grid button:not(:disabled):hover,.practice-fields select:hover{border-color:#99e6eb}
+.practice-fields{margin-top:22px;row-gap:14px}.practice-fields label{display:grid;gap:6px;color:#b5ceda;min-width:0;font-size:14px}
+.practice-fields label:first-child,.practice-fields label:last-child{grid-column:1/-1}
+.practice-fields select{width:100%;padding:8px 26px 8px 12px;text-overflow:ellipsis;font-weight:500}
+#course-card{min-width:0;background:linear-gradient(160deg,#162e40,#102433);border:1px solid #48788d66;border-radius:7px;padding:20px;align-self:stretch}
+.course-kicker{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;color:#98c8d9;font:12px var(--mono)}
+#course-plot{display:block;width:100%;aspect-ratio:660/248;margin:16px 0 20px}
+#course-card h3{font-size:21px;letter-spacing:-.04em;margin:0 0 8px}
+#course-card p,.pilot-help,#practice-limit{font-size:14px;color:#b6cfdb;line-height:1.65;word-break:keep-all;margin:0}
+#course-card #course-best:not(:empty),#practice-limit{margin-top:10px;color:#f7cf83}
+#practice-form footer{border-top:1px solid #7da7b633;background:#0c1923;font-size:14px;color:#c5dbe6}
+#practice-form footer small{display:block;font-size:12px;margin-top:4px;color:#9ab5c4}
+#practice-fly{min-width:162px;justify-content:center;font-size:16px;padding:12px 18px}
+#practice-form :focus-visible,.practice-open:focus-visible{outline:2px solid #a2edff;outline-offset:3px}
+#practice-strip{position:absolute;top:calc(124px + var(--safe-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 14px;border:1px solid #b6e9fd44;background:#091d2ccb;border-radius:5px;white-space:nowrap;color:#b2eeff;pointer-events:none;font:600 13px system-ui;font-variant-numeric:tabular-nums}
+#practice-main{font-size:17px;color:#fff}#practice-note{color:#ecd098}#practice-strip.complete{border-color:#9af4b6;background:#11372fda}
+#practice-stats{display:grid;grid-template-columns:auto 1fr;gap:6px;padding:12px 0;border-block:1px solid #7398ad4d;font-size:13px;font-variant-numeric:tabular-nums;margin:0 0 14px;color:#adc2d0}
+#practice-stats b{text-align:right;color:#edf7ff}
+#level-flight{position:absolute;right:calc(var(--edge) + var(--safe-right));top:calc(122px + var(--safe-top));pointer-events:auto;background:#102330ba;border:1px solid #b6e2f047;color:#e6f8ff;font-size:13px;padding:0 12px;min-height:40px;border-radius:4px}
+#level-flight kbd{margin-left:6px}#level-flight:hover{background:#17485b}
+body:not(.practice-active) #level-flight{display:none}
+.practice-active :is(#weapon-select,.sensor-shortcuts,#cm-button,#weapon-rack,#fire-button,#practice-score,#combat-feed,#bomb-salvo-control,#bomb-controls,.academy-nav-button),
+.apex-lite :is(.viewbar,#pause-inspect,#inspect-toggle,[data-open-missions],[data-open-maps],.aircraft-entry-actions,#pilot-account,.mission-entry,.hangar-loadout,[data-settings-tab=graphics],.preflight-footer){display:none!important}
+.apex-lite.preflight .vignette{background:radial-gradient(ellipse at 30% 50%,#194157,#0a1b29 70%)}
+.apex-lite #load-status{font-size:14px;max-width:55vw;line-height:1.5}
+.apex-lite #start{display:none}
+.apex-lite .practice-open{min-height:56px;color:white;background:#215567}
+.practice-active .bottom-bar{font-size:12px}
+#practice-dialog [hidden],#practice-strip[hidden],#practice-stats[hidden],.pause-options [hidden],.no-hud :is(#level-flight,#practice-strip){display:none!important}
+.pilot-help{margin-bottom:16px}
+.compact-flight #stick{--size:min(var(--pilot-size,84px),23vh);width:var(--size);height:var(--size);bottom:calc(18px + var(--safe-bottom));left:calc(72px + var(--safe-left))}
+.compact-flight #stick span{left:calc(50% - 14px);top:calc(50% - 14px)}
+.compact-flight #touch-brake{bottom:calc(min(var(--pilot-size,84px),23vh) + 24px + var(--safe-bottom));left:calc(72px + var(--safe-left))}
+.compact-flight.right-stick #stick,.compact-flight.right-stick #touch-brake{left:auto;right:calc(20px + var(--safe-right))}
+.compact-flight.right-stick #fire-button{right:auto;left:calc(78px + var(--safe-left))}
+.compact-flight #level-flight{top:auto;bottom:calc(55px + var(--safe-bottom));right:calc(18px + var(--safe-right));min-height:44px}
+.compact-flight.right-stick #level-flight{right:auto;left:calc(78px + var(--safe-left))}
+.compact-flight #level-flight kbd{display:none}
+@media(max-width:740px),(max-height:530px){
+ #practice-dialog{max-height:calc(100dvh - 12px);width:calc(100vw - 16px)}
+ #practice-dialog .dialog-head,#practice-form footer{padding:12px 16px}
+ #practice-dialog h2{font-size:22px}.practice-body{padding:14px 16px;gap:12px}
+ .practice-fields{margin-top:12px;row-gap:8px}
+ #course-card{padding:14px}#course-plot{margin:8px 0}#course-card h3{font-size:17px}
+ #practice-fly{min-width:116px;padding:10px}
+ #practice-form footer{position:sticky;bottom:0}
+ #practice-renderer{font-size:12px}#practice-strip{top:calc(96px + var(--safe-top));font-size:12px;gap:6px;padding:6px 9px}
+ #practice-main{font-size:14px}
+}
+@media(max-width:620px){
+ .practice-body{grid-template-columns:minmax(0,1fr)}
+ #course-plot{width:100%;height:64px;object-fit:contain}
+ #practice-strip{top:auto;bottom:calc(196px + var(--safe-bottom));max-width:96vw;white-space:normal}
+ .apex-lite #load-status{font-size:12px;max-width:92vw}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .hangar-launch .practice-open{display:none}
+ .apex-lite .hangar-launch .practice-open{display:flex}
+ #practice-strip{top:calc(52px + var(--safe-top))}
+ .practice-active.compact-flight .navcard{display:none}
+}
+#practice-dialog[open]{display:block;height:auto}
+#level-flight{width:auto;height:auto;min-width:92px;flex-direction:row;white-space:nowrap;justify-content:center;align-items:center;gap:6px}
+#level-flight[aria-pressed=true]{border-color:#9ae8d1;color:#b1ffe1;background:#123b38db}
+#level-flight:disabled{opacity:.55}
+#practice-form .practice-fields label:has(#practice-assist){grid-column:1/-1}
+#practice-dialog .practice-fields label:has(#practice-weather){grid-column:auto}
+.apex-lite #hangar-sortie{display:none}
+.apex-lite .practice-open{margin-bottom:12px}
+#control-hint{font-size:12px}
+#practice-strip{font-family:system-ui}
+.practice-active #mouse-capture{top:auto;bottom:calc(49px + var(--safe-bottom));padding:8px 12px;font-size:12px;min-height:40px}
+.practice-active #mouse-capture:has(+ #hud) .capture-mouse-icon{display:none}
+.practice-active #toast{bottom:calc(102px + var(--safe-bottom))}
+#flight-assist-indicator{color:#b0f2d8}
+@media(max-width:600px) and (orientation:portrait){
+ .hangar-launch .practice-open{grid-column:1/-1}
+ .practice-active #control-hint{display:none}
+}
