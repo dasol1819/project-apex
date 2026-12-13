@@ -10,11 +10,27 @@ const metrics=[
  ['추력',x=>x,()=>'%',0],
  ['지면 기준 높이',(x,u)=>altitudeValue(x,u.altitudeUnit),u=>u.altitudeUnit,0]
 ];
-export function installReview(history,units,aircraft){
+export function installReview(history,units,aircraft,getPractice){
  const dialog=$('review-dialog'),seek=$('review-seek'),chart=$('review-chart'),metric=$('review-metric'),c=chart.getContext('2d');
  let rows=[],values=[],min=0,max=0;
  for(const [i,[name]] of metrics.entries())metric.add(new Option(name,i));
  dialog.addEventListener('close',()=>{rows=[];values=[];});
+ function renderSplits(){
+  const flight=getPractice(),details=$('review-splits'),table=$('review-laps');
+  table.replaceChildren();details.open=false;
+  details.hidden=!flight?.splits.length;
+  if(details.hidden)return;
+  details.querySelector('summary').textContent='링별 통과 기록 · '+flight.splits.length+' / 8'+(flight.invalid?' · 배속 연습':'');
+  for(const [i,time] of flight.splits.entries()){
+   const tr=table.insertRow(),previous=flight.reference?.splits[i];
+   const elapsed=time-(flight.splits[i-1]||0);
+   const delta=previous==null?null:Math.round((time-previous)*100)/100;
+   for(const value of [i+1,formatTime(elapsed),formatTime(time)])tr.insertCell().textContent=value;
+   const cell=tr.insertCell();
+   cell.textContent=delta==null?'—':(delta>0?'+':'')+delta.toFixed(2)+'초';
+   if(delta)cell.className=delta<0?'ahead':'behind';
+  }
+ }
  function refresh(){
   const k=+metric.value,u=units();
   values=rows.map(r=>metrics[k][1](r[k+1],u));
@@ -69,7 +85,7 @@ export function installReview(history,units,aircraft){
   rows=history.rows();if(!rows.length)return;
   $('review-aircraft').textContent=aircraft()+' · 최근 3분';
   seek.max=rows.length-1;seek.value=seek.max;
-  dialog.showModal();refresh();
+  renderSplits();dialog.showModal();dialog.scrollTop=0;refresh();
  };
  $('review-export').onclick=()=>{
   const text=['time_s,altitude_m,tas_m_s,vertical_m_s,load_g,bank_deg,throttle_pct,agl_m',...rows.map(row=>row.map(x=>x.toFixed(3)).join(','))].join('\r\n');

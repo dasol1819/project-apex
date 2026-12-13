@@ -89,7 +89,7 @@ function savePilot(){
  savePreferences(displayStorage(),preferences);
 }
 function installPreferences(){
- installReview(flightHistory,()=>display,()=>aircraftDefinition(playerType).name);
+ installReview(flightHistory,()=>display,()=>aircraftDefinition(playerType).name,()=>practice);
  $('panel-level').onclick=()=>{setInfoPanel(null,false);levelFlight();};
  $('panel-center').onclick=()=>{setInfoPanel(null,false);resumePilotAim();};
  ({sensitivity,volume,humidity,muted}=preferences);syncSound();

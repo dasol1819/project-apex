@@ -64,9 +64,9 @@ export class PracticeFlight {
   this.best=getBest(storage,setup);this.reset([this.plan.x,this.plan.y,this.plan.z]);
  }
  reset(state){
-  this.elapsed=this.distance=this.topSpeed=this.maxHeight=this.hold=0;
+  this.elapsed=this.distance=this.topSpeed=this.maxHeight=this.hold=this.groundSpeed=0;
   this.prev=[state[0],state[1],state[2]];
-  this.splits=[];this.contact=null;this.done=false;this.record=false;this.saved=false;
+  this.reference=this.best;this.splits=[];this.contact=null;this.done=false;this.record=false;this.saved=false;
   this.missed=false;this.invalid=false;this.delta=null;this.splitAt=-10;this.slow=false;
  }
  get next(){return this.plan.route[this.splits.length];}
@@ -101,7 +101,9 @@ export class PracticeFlight {
    const onStrip=Math.abs(s[0]-base.x)<=32&&Math.abs(s[2]-base.z)<=2100;
    if(s[34]&&!this.contact)this.contact={speed:Math.abs(s[36]||s[4]),offset:s[0]-base.x,onStrip};
    if(!s[34]&&s[31]>20)this.contact=null;
-   this.hold=this.contact?.onStrip&&onStrip&&s[34]&&s[13]<2?this.hold+dt:0;
+   // TAS includes the wind even while the wheels are stationary.
+   this.groundSpeed=Math.hypot(s[3],s[5]);
+   this.hold=this.contact?.onStrip&&onStrip&&s[34]&&this.groundSpeed<2?this.hold+dt:0;
    this.done=this.hold>=1-1e-8;
   }
   p[0]=s[0];p[1]=s[1];p[2]=s[2];

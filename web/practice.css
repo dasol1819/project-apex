@@ -141,3 +141,14 @@ body:not(.practice-active) #level-flight{display:none}
 @media(max-width:620px) and (orientation:landscape){
  .compact-flight #practice-strip{bottom:auto}
 }
+
+#review-dialog[open],#practice-dialog[open]{height:fit-content;margin:auto}
+#review-values{row-gap:14px}
+#review-splits{border-block:1px solid #b6e9fd33;margin:0 0 18px}
+#review-splits[hidden]{display:none}
+#review-splits summary{padding:14px 0;color:#d3ebfa;cursor:pointer}
+#review-splits table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:clamp(11px,3vw,14px);margin-bottom:10px}
+#review-splits td,#review-splits th{text-align:right;padding:8px 3px;white-space:nowrap}
+#review-splits tr{border-top:1px solid #8fe9fd16}
+#review-splits :is(td,th):first-child{text-align:left}
+#review-splits .ahead{color:#90f5dc}#review-splits .behind{color:#ffd087}

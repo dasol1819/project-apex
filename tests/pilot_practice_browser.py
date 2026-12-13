@@ -34,6 +34,7 @@ def check_school(browser, base, out):
                     const boxes=['stick','touch-brake','flight-controls-toggle','level-flight'].map(id=>document.getElementById(id).getBoundingClientRect());
                     return boxes.every((a,i)=>a.width>=40 && boxes.slice(i+1).every(b=>a.right<=b.left || b.right<=a.left || a.top>=b.bottom || b.top>=a.bottom))
                 }"""), width
+            page.wait_for_function("document.getElementById('practice-tag').textContent.includes('2 / 8')")
         page.keyboard.down("a")
         page.wait_for_selector('#level-flight[aria-pressed="false"]')
         page.keyboard.up("a")
@@ -52,6 +53,10 @@ def check_school(browser, base, out):
         assert page.locator("#review-dialog").evaluate("d=>d.scrollWidth<=d.clientWidth+1")
         assert page.locator("#review-max").inner_text().endswith(" G")
         page.screenshot(path=str(out/f"review-{'lite' if lite else '3d'}.png"))
+        if lite:
+            page.locator("#review-splits summary").click()
+            assert page.locator("#review-laps tr").count()>=1
+            assert page.locator("#review-dialog").evaluate("d=>d.scrollWidth<=d.clientWidth+1")
         with page.expect_download() as dl:
             page.locator("#review-export").click()
         rows=dl.value.path().read_text().splitlines()

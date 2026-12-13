@@ -109,7 +109,7 @@ export function practiceUI(run,s,units,paused){
  }else if(course==='landing'){
   const offset=s[0]-base.x;
   value=run.done?'착륙 성공':run.contact?(run.contact.onStrip?'감속 후 정지':'활주로 밖 접지'):distance(Math.hypot(offset,s[2]-base.z-2100),units);
-  note=run.contact?'접지 '+verticalValue(run.contact.speed,units.verticalUnit).toFixed(1)+' '+units.verticalUnit:
+  note=run.contact?'지상 '+speed(run.groundSpeed,units):
    Math.abs(offset)<4?'중심선 정렬':(offset>0?'좌측 ':'우측 ')+altitude(Math.abs(offset),units);
  }
  $('practice-tag').textContent=title;
@@ -121,7 +121,7 @@ export function practiceUI(run,s,units,paused){
   const stats=$('practice-stats');
   const rows=[['비행 시간',formatTime(run.elapsed)],['이동 거리',distance(run.distance,units)],['최고 속도 · TAS',speed(run.topSpeed,units)],['최고 높이 · AGL',altitude(run.maxHeight,units)]];
   if(run.next||run.splits.length)rows.push(['통과한 링',run.splits.length+' / 8'],['개인 최고',run.best?formatTime(run.best.time):'—']);
-  if(run.contact)rows.push(['접지 시 중심선 오차',altitude(Math.abs(run.contact.offset),units)],['접지 속도',verticalValue(run.contact.speed,units.verticalUnit).toFixed(1)+' '+units.verticalUnit]);
+  if(run.contact)rows.push(['접지 시 중심선 오차',altitude(Math.abs(run.contact.offset),units)],['접지 시 하강률',verticalValue(run.contact.speed,units.verticalUnit).toFixed(1)+' '+units.verticalUnit]);
   const key=JSON.stringify(rows);
   if(stats.dataset.last!==key){
    stats.dataset.last=key;stats.replaceChildren();

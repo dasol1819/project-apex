@@ -55,6 +55,9 @@ function finish(r,dt=1){
 finish(run);assert.ok(run.saved);
 const record=getBest(storage,config);
 assert.equal(record.time,run.elapsed);
+const second=new PracticeFlight(config,storage);finish(second,.75);
+assert.equal(second.reference.time,record.time);assert.ok(second.best.time<second.reference.time);
+storage.setItem(recordKey(config),JSON.stringify(record));
 for(const change of [{type:2},{map:'stalingrad'},{weather:1},{difficulty:'hard'}])assert.equal(getBest(storage,{...config,...change}),null);
 run.reset([run.plan.x,run.plan.y,run.plan.z]);run.invalid=true;finish(run,.5);
 assert.deepEqual(getBest(storage,config),record);assert.equal(run.record,false);
@@ -71,6 +74,12 @@ for(const onRunway of [false,true]){
  for(let i=0;i<130;i++)final.tick(p,1/120);
  assert.equal(final.done,onRunway);assert.equal(final.contact.speed,2);
 }
+// A nearly zero airspeed can also mask a moving aircraft in a tailwind.
+const moving=point(config.base.x,20,config.base.z);
+moving[34]=1;moving[13]=.5;moving[5]=9;
+const downwind=new PracticeFlight({...config,course:'landing'});
+for(let i=0;i<130;i++)downwind.tick(moving,1/120);
+assert.ok(!downwind.done);
 assert.equal(preferences({sensitivity:40}).sensitivity,1);
 assert.equal(loadPreferences(denied).rate,1);
 const prefs=preferences({rate:1.2,keys:'turn',pointer:'drag',invertStick:true,hand:'right',volume:0});
@@ -97,7 +106,19 @@ const wasm=new WebAssembly.Module(readFileSync('public/flight.wasm'));
 const sim=new WebAssembly.Instance(wasm,{env:{pow:Math.pow,atan2:Math.atan2,asin:Math.asin,external_terrain:heightAt}}).exports;
 const state=()=>new Float64Array(sim.memory.buffer,sim.get_state(),104);
 const dt=1/120;
-let spawns=0,levels=0,approaches=0,maxDrift=0,maxOffset=0;
+let departures=0,ringFinishes=0,spawns=0,levels=0,approaches=0,maxDrift=0,maxOffset=0,windStops=0;
+setTerrainMap('ocean');setAirbasesEnabled(true);
+for(const weather of [1,2]){
+ const final=new PracticeFlight({...config,course:'landing',weather});
+ sim.set_aircraft_type(16);sim.set_map(mapCode('ocean'));sim.reset_sortie_spawn(0,0,0);
+ sim.set_weather(...(weather===1?[8,.35]:[14,3]));
+ for(let i=0;i<600;i++){
+  sim.set_controls(0,0,0,0,1,0,1,1);sim.step(dt);
+  if(i>=460)final.tick(state(),dt);
+ }
+ assert.ok(state()[13]>5&&final.groundSpeed<.5&&final.done);
+ windStops++;
+}
 for(const map of ['ocean','stalingrad']){
  setTerrainMap(map);setAirbasesEnabled(map==='ocean');
  for(let type=0;type<17;type++)for(const course of ['free','runway','slalom','landing']){
@@ -107,7 +128,16 @@ for(const map of ['ocean','stalingrad']){
   const s=state(),startHeight=s[1];flight.reset(s);spawns++;
   assert.ok(s.every(Number.isFinite)&&!s[33]);assert.equal(!!s[34],flight.plan.ground);
   assert.ok(Math.abs(s[0]-flight.plan.x)<1&&Math.abs(s[2]-flight.plan.z)<1,`spawn ${type} ${map} ${course}`);
-  if(course==='runway')continue;
+  if(course==='runway'){
+   for(let i=0;i<120*85&&!flight.done&&!state()[33];i++){
+    const a=state()[13]>(type===9?28:83)?.18:.02;
+    sim.set_aim_direction(0,Math.sin(a),-Math.cos(a),1);
+    sim.set_controls(0,0,0,1,1,0,0,1);
+    sim.step(dt);flight.tick(state(),dt);
+   }
+   assert.ok(flight.done&&!state()[33],`departure ${type} ${map}`);
+   departures++;continue;
+  }
   const hold=new PathHold();hold.start(s,flight.plan.approach?base:null);
   const seconds=course==='free'?40:course==='slalom'?16:type===9?135:70;
   for(let tick=0;tick<seconds*120;tick++){
@@ -131,4 +161,19 @@ for(const map of ['ocean','stalingrad']){
   hold.cancel();assert.equal(hold.step(v,dt),undefined);
  }
 }
-console.log(JSON.stringify({result:'PASS',spawns,levels,approaches,maxDrift,maxOffset,records:true,controls:true,review:true,adaptive:true}));
+// Make sure actual integrated motion can complete the route, including
+// the shorter, smaller course for the propeller aircraft.
+for(const [type,difficulty] of [[16,'hard'],[9,'normal']]){
+ const map='stalingrad',base=basesForMap(map)[0];
+ const flight=new PracticeFlight({...config,map,base,type,difficulty});
+ sim.set_aircraft_type(type);sim.set_map(mapCode(map));spawnPractice(sim,flight.plan);sim.set_weather(0,0);
+ for(let tick=0;tick<120*190&&!flight.done&&!state()[33];tick++){
+  const p=state(),g=flight.next,x=g.x-p[0],y=g.y-p[1],z=g.z-p[2],d=Math.hypot(x,y,z);
+  sim.set_aim_direction(x/d,y/d+.025,z/d,1);
+  sim.set_controls(0,0,0,flight.plan.throttle,+flight.plan.gear,0,0,1);
+  sim.step(dt);flight.tick(state(),dt);
+ }
+ assert.ok(flight.done&&flight.splits.length===8,`course ${type} ${difficulty}`);
+ ringFinishes++;
+}
+console.log(JSON.stringify({result:'PASS',departures,ringFinishes,windStops,spawns,levels,approaches,maxDrift,maxOffset,records:true,controls:true,review:true,adaptive:true}));
