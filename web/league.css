@@ -1,0 +1,142 @@
+/* The league is a top-level mode, with its own standings and timing strip. */
+.hangar-flights{display:flex;gap:8px;min-width:0;grid-column:1/-1;width:100%}
+.hangar-flights button{flex:1 1 50%;min-width:0;min-height:45px;display:flex;justify-content:center;align-items:center;gap:7px;font:700 14px system-ui;white-space:nowrap;letter-spacing:-.02em}
+.hangar-flights #practice-quick{margin:0;padding:6px 8px}
+.hangar-flights #practice-quick small{display:none}
+#gp-quick,#career-badge{color:#aaf5de;background:linear-gradient(110deg,#14504e,#142d40);border:1px solid #62dfc580;pointer-events:auto}
+#career-badge{margin-top:7px;width:100%;min-height:32px;font-size:13px;border-radius:5px}
+#gp-quick:hover,#career-badge:hover{background:#205253;border-color:#b4ffdd}
+.grid-flag{display:inline-block;flex:none;width:22px;height:15px;transform:skew(-13deg);background:conic-gradient(currentColor 25%,transparent 0 50%,currentColor 0 75%,transparent 0) 0 0/10px 10px}
+#play-cup{--play-accent:#9cead9;background:linear-gradient(143deg,#1f4b55,#0b2232);border-color:#78fbd978}
+@media(min-width:1120px){#play-screen .play-options{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}#play-screen .play-option{padding:24px 17px;min-width:0}}
+@media(min-width:621px) and (max-width:1119px){#play-screen .play-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#play-screen .play-option{grid-column:auto;min-height:185px;padding:16px;gap:10px}}
+@media(max-height:500px){.hangar-flights{display:none}.apex-lite .hangar-flights{display:flex}#career-badge{display:none}}
+@media(max-width:400px){.hangar-flights button{font-size:13px;gap:5px}.hangar-flights .grid-flag{width:16px}}
+dialog.gp-shell{--edge-line:#6995a73c;--mint:#9affe1;color:#edf8fc;border:1px solid #56738873;background:#0e1e2c;width:min(962px,calc(100vw - 24px));max-width:none;height:fit-content;max-height:calc(100dvh - 24px);margin:auto;overflow:auto;overscroll-behavior:contain;box-shadow:0 26px 92px #0009;border-radius:12px;padding:0;word-break:keep-all;font:14px/1.55 system-ui;letter-spacing:-.01em}
+dialog.gp-shell[open]{display:block;height:fit-content}
+.gp-shell::backdrop{background:#020c18d4}
+.gp-shell [hidden],#gp-hud[hidden],#gp-go[hidden],#gp-battle-xp[hidden],#gp-pause[hidden],#gp-lobby[hidden],.no-hud #gp-hud{display:none!important}
+.gp-shell button,.gp-shell select{position:static;display:block;height:auto;min-height:44px;min-width:0;padding:10px 14px;font:600 14px/1.4 system-ui;letter-spacing:-.02em;color:#cddeea;border-radius:5px;background:#192e3f;border:1px solid #7b9fbb48}
+.gp-shell button:hover:not(:disabled){background:#274d5d;border-color:#96e8dd}
+.gp-shell button:disabled{opacity:.48;cursor:default}
+.gp-shell :focus-visible{outline:2px solid #8efcfa;outline-offset:2px}
+.gp-shell button[aria-pressed=true]{background:#13423f;color:#bdffea;border-color:#6fdec6;opacity:1}
+.gp-top,.gp-foot{padding:20px 26px;display:flex;align-items:center;justify-content:space-between;gap:22px}
+.gp-top{border-bottom:1px solid var(--edge-line)}
+.gp-kicker,#gp-round,.gp-caption,.gp-lineup b,#gp-table>div:first-child:not(.gp-lineup){font:600 12px/1.5 system-ui;color:#9ebecf;letter-spacing:.05em}
+.gp-top h2{margin:4px 0 0;font:800 27px/1.2 system-ui;letter-spacing:-.045em}
+.gp-top .grid-flag{color:var(--mint);margin:0 14px 0 3px;width:31px;height:21px;background-size:12px 12px}
+.gp-shell .gp-x{font-size:23px;line-height:1;min-width:44px;padding:8px}
+.gp-career{margin-left:auto;flex:0 1 250px}
+.gp-career div{display:flex;align-items:center;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.gp-career span{color:var(--mint);font-size:13px}
+#gp-progress{appearance:none;border:none;background:#263e50;height:5px;border-radius:4px;width:100%;display:block;margin-top:8px;overflow:hidden}
+#gp-progress::-webkit-progress-bar{background:#263e50}
+#gp-progress::-webkit-progress-value{background:var(--mint)}
+#gp-progress::-moz-progress-bar{background:var(--mint)}
+.gp-content{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:24px;padding:24px 26px}
+.gp-primary,.gp-secondary{min-width:0}
+.gp-hero{position:relative;border-radius:8px;overflow:hidden;background:#173550;border:1px solid var(--edge-line)}
+#gp-course{width:100%;height:auto;position:static;display:block;aspect-ratio:960/394}
+.gp-overlay{position:absolute;inset:0;padding:17px 20px;color:#b9dced;pointer-events:none;font-size:13px;background:linear-gradient(130deg,#0b193581,transparent 50%)}
+#gp-round{font:600 11px var(--mono);color:#abf2fa;letter-spacing:.08em}
+.gp-overlay h3{margin:4px 0;font:800 26px/1.2 system-ui;letter-spacing:-.045em;color:#fff}
+#gp-stages,#gp-tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#gp-stages{margin:10px 0 20px}
+#gp-stages button,#gp-tiers button{padding:9px 4px}
+#gp-stages span,#gp-tiers small{display:block;color:#9fc4d2;font:500 11px/1.5 system-ui}
+#gp-stages span{margin-bottom:2px}
+#gp-stages button[aria-pressed=true] span,#gp-tiers button[aria-pressed=true] small{color:#82e8c9}
+.gp-rule{display:flex;align-items:flex-start;gap:11px;margin-bottom:11px;font-size:14px;line-height:1.63;color:#c4dbe6}
+.gp-rule i{margin-top:6px;width:12px;height:12px;flex:none;border:2px solid #ffc65e;border-radius:50%}
+.gp-rule+.gp-rule i{border-color:#78efcf;border-radius:2px;transform:rotate(45deg)}
+.gp-rule b{color:#ffd389}
+.gp-rule+.gp-rule b{color:#96f6d8}
+.gp-guide{color:#abc8d7;font-size:13px;border-top:1px solid var(--edge-line);margin-top:16px}
+.gp-guide summary{cursor:pointer;padding:13px 0;font-size:14px;color:#e3f0fb}
+.gp-guide p{margin:0 0 8px}
+.gp-caption{display:block;margin-bottom:8px}
+label.gp-caption{margin-top:17px}
+#gp-type{width:100%;padding-right:30px}
+#gp-record{color:#afc9dc;margin:12px 0 17px;font-size:13px}
+#gp-table{padding-top:15px;border-top:1px solid var(--edge-line)}
+.gp-lineup{display:flex;gap:7px;flex-wrap:wrap}
+.gp-lineup b{flex:1 0 100%;margin-bottom:4px}
+.gp-lineup span{font:700 12px var(--mono);padding:6px;background:#172f40;border-radius:4px}
+.gp-line{display:grid;grid-template-columns:44px 1fr 90px 50px;padding:8px 9px;align-items:center;font:600 14px/1.25 var(--mono);font-variant-numeric:tabular-nums;border-radius:5px}
+.gp-line span:nth-child(3),.gp-line b{text-align:right}
+.gp-line.is-me{background:#19504787;color:#b1fcec}
+.gp-column{color:#92b0c5;font:12px system-ui}
+#gp-restart{background:transparent;margin:12px 0 0;padding:5px 2px;border:0;font-size:13px;color:#bcd1df;text-decoration:underline}
+#gp-confirm{font-size:13px;line-height:1.6;color:#ffce99;padding:12px;background:#0c1820}
+#gp-confirm>div{display:flex;gap:10px;margin-top:10px}
+.gp-foot{border-top:1px solid var(--edge-line);background:#0d1a26;position:sticky;bottom:0;padding-block:16px;color:#aac3d1;font-size:13px}
+.gp-shell .gp-action{min-width:205px;min-height:50px;padding:13px 20px;background:#a1f9dd;color:#062b2c;border:0;font-size:16px;font-weight:800}
+.gp-shell .gp-action:hover:not(:disabled){background:#cbfff1}
+dialog#gp-result{width:min(590px,calc(100vw - 22px))}
+.gp-recap{padding:22px 26px}
+#gp-earned,#gp-battle-xp{color:#96ffda;font-weight:700}
+#gp-result-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}
+#gp-result-stats span{color:#a5bfce;font-size:12px}
+#gp-result-stats b{display:block;font:600 18px/1.6 var(--mono);color:#f8fcff}
+#gp-summary{margin:16px 0 0;color:#c6dcea}
+#gp-pause{color:#a9e5d8;text-align:center;margin-bottom:14px}
+#gp-hud,#gp-go{position:absolute;left:50%;transform:translateX(-50%);top:calc(111px + var(--safe-top,0px));z-index:3;pointer-events:none;text-align:center;font-variant-numeric:tabular-nums}
+#gp-hud{width:min(350px,50vw)}
+.gp-timing{background:#081d2fe8;border-radius:7px;display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 3px 15px #020b1d44;padding:6px 7px 6px 12px;border:1px solid #a2e4e960;font-size:12px;color:#c9e7f4}
+.gp-number{font-weight:700;color:#a2bdc8}
+#gp-rank{font:italic 800 31px/1 system-ui;color:#9ff8db;margin-right:4px}
+.gp-timing-center{flex:1}
+.gp-timing-center>div{display:flex;align-items:center;justify-content:space-between}
+#gp-clock{font:600 13px var(--mono)}
+#gp-dots{margin-top:8px;gap:4px}
+#gp-dots i{height:5px;background:#476275;flex:1;border-radius:2px}
+#gp-dots .current{background:white}#gp-dots .pass{background:#83efdd}#gp-dots .bonus{background:#ffcb5b}#gp-dots .miss{background:#fe897c}
+#gp-focus{color:#adffe7;background:#205049;border:1px solid #84e4cb69;border-radius:5px;padding:4px 9px;min-height:44px;pointer-events:auto;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#gp-focus b{font:600 11px/1.4 var(--mono)}#gp-focus.engaged{background:#85efd4;color:#0b2433;opacity:1}
+#gp-info{display:inline-block;color:#eef6fb;background:#0b1c30d9;border-radius:0 0 5px 5px;padding:5px 11px;font:600 13px/1.3 system-ui}
+#gp-go{top:46%;transform:translate(-50%,-50%);color:white;font:italic 900 90px/1 system-ui;text-shadow:0 3px 20px #123456}
+body.cup-active #practice-strip,body.cup-active #practice-time-tools,body.cup-active #crash-time-tools,body.cup-active #practice-slow{display:none!important}
+.compact-flight #gp-hud{top:calc(54px + var(--safe-top,0px));width:min(318px,calc(100vw - 30px))}
+.compact-flight #gp-info{font-size:12px}
+.compact-flight .gp-timing{padding:3px 4px 3px 8px;gap:8px}
+.compact-flight #gp-rank{font-size:24px}
+@media(max-height:520px) and (orientation:landscape){
+ .compact-flight #gp-hud{top:calc(6px + var(--safe-top,0px));width:min(284px,40vw)}
+ .compact-flight #gp-info{padding-block:2px}
+}
+@media(max-width:760px){
+ .gp-content{grid-template-columns:minmax(0,1fr);gap:12px;padding:16px}
+ .gp-top,.gp-foot{padding:12px 16px;gap:10px}
+ .gp-career{flex:0 1 150px}
+ .gp-top h2{font-size:22px}
+ .gp-guide{margin-top:8px}
+ #gp-stages{margin-bottom:14px}
+ .gp-hero{min-height:155px}
+ #gp-course{min-height:155px}
+ .gp-overlay{padding:10px 12px}
+ .gp-overlay h3{font-size:21px}
+ #gp-location{font-size:12px}
+ .gp-recap{padding:16px}
+ .gp-shell .gp-action{min-width:140px;font-size:14px;padding:10px 12px}
+ .gp-foot{font-size:12px}
+ .gp-line{grid-template-columns:36px 1fr 82px 42px;font-size:13px}
+}
+@media(max-width:500px){
+ .gp-top{flex-wrap:wrap}
+ .gp-career{flex:1 0 100%;order:3}
+ .gp-top .grid-flag{width:23px;height:16px}
+ #gp-dialog .gp-foot{display:block}
+ #gp-launch{width:100%;margin-top:6px}
+ #gp-result-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #gp-result .gp-foot button{flex:1;font-size:13px;padding:10px 4px}
+ #gp-stages button,#gp-tiers button{font-size:13px}
+ .gp-rule{font-size:13px}
+}
+
+.gp-goal{color:#aaffdf;background:#183c42;padding:10px 12px;border-radius:6px;line-height:1.55;margin:10px 0 0;font-size:13px}
+#gp-mission{width:fit-content;max-width:100%;background:#061624ce;color:#a7f7de;border-radius:4px;margin:3px auto 0;font:600 12px/1.45 system-ui;padding:3px 9px;font-variant-numeric:tabular-nums}
+#gp-mission:empty{display:none}
+@media(max-height:520px) and (orientation:landscape){
+ .compact-flight #gp-mission{font-size:11px;padding:1px 4px;margin-top:1px}
+}

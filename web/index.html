@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="academy.css">
 <link rel="stylesheet" href="aircraft-inspector.css?v=3">
 <link rel="stylesheet" href="practice.css?v=book-1">
+<link rel="stylesheet" href="league.css?v=gp1">
 </head>
 <body class="preflight">
 <div class="icon-definitions" aria-hidden="true">
@@ -200,7 +201,7 @@
 </div>
  <section class="mission-entry" aria-label="보유 재화">
 <div data-wallet-mount></div><p data-wallet-note class="wallet-note">게스트 잔액 · 이 기기에 저장</p>
-<p class="battle-income-note">시작에서 미션, 전투 또는 비행 연습을 선택하세요.</p>
+<button type="button" data-cup-open disabled id="career-badge">조종사 경력 · 그랑프리</button>
 </section>
  <div class="hangar-tools">
 
@@ -262,7 +263,9 @@
 </use>
 </svg>
 </button>
+<div class="hangar-flights"><button type="button" data-cup-open id="gp-quick" disabled><span class="grid-flag"></span><span>그랑프리</span></button>
 <button type="button" class="practice-open" id="practice-quick" data-open-practice disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plane"></use></svg><span>비행 연습</span><small>FREE FLIGHT</small></button>
+</div>
 <button class="map-open-button" data-open-maps="">전장 선택 <span>BLUE WATER / STALINGRAD 1942</span></button>
 <div class="aircraft-entry-actions"><button id="aircraft-tree-open" class="tree-open" data-open-aircraft-tree disabled aria-label="기체 트리 · 미국과 러시아에서 기체 선택"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plane"></use></svg><span>기체 트리</span><small>미국 · 러시아</small></button><button id="hangar-open" class="hangar-open" disabled="" aria-label="격납고 · 기체 외형과 특성 보기"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plane"></use></svg><span>격납고</span><small>기체 외형 · 특성</small></button></div>
 </div>
@@ -275,7 +278,7 @@
  </header>
  <div class="play-content">
   <p class="play-intro">오늘의 출격을 선택하세요.</p>
-  <div class="play-options" role="group" aria-label="미션, 전투 또는 비행 연습 선택">
+  <div class="play-options" role="group" aria-label="미션, 전투, 연습 또는 그랑프리 선택">
    <button id="play-missions" type="button" class="play-option play-option-missions" data-open-missions aria-labelledby="play-missions-title" aria-describedby="play-missions-description">
     <span class="play-option-top"><span>01 / MISSIONS</span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-map"></use></svg></span>
     <strong id="play-missions-title">미션</strong>
@@ -290,8 +293,15 @@
     <span class="play-option-tags"><span>기체·무장</span><span>출발 위치</span><span>편대 설정</span></span>
     <span class="play-option-footer">전투 출격 준비<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"></use></svg></span>
    </button>
+   <button id="play-cup" type="button" data-cup-open disabled class="play-option play-option-cup">
+    <span class="play-option-top"><span>03 / GRAND PRIX</span><span class="grid-flag"></span></span>
+    <strong>그랑프리</strong>
+    <span class="play-option-description">다섯 대가 겨루는 비행 리그.<br>세 경기의 합산 점수로 우승에 도전하세요.</span>
+    <span class="play-option-tags"><span>5대 레이스</span><span>시즌 순위</span></span>
+    <span class="play-option-footer">리그 열기 →</span>
+   </button>
    <button id="play-practice" type="button" data-open-practice disabled class="play-option play-option-practice">
-    <span class="play-option-top"><span>03 / FREE FLIGHT</span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plane"></use></svg></span>
+    <span class="play-option-top"><span>04 / FREE FLIGHT</span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plane"></use></svg></span>
     <strong>비행 연습</strong>
     <span class="play-option-description">원하는 기체로 곧바로 비행하세요.<br>이착륙부터 링 타임어택까지.</span>
     <span class="play-option-tags"><span>단독 비행</span><span>개인 기록</span></span>
@@ -572,6 +582,13 @@
 <span>드래그하여 기체 관찰 · 휠로 확대</span>
 </div>
  <section class="flight-ui">
+<div id="gp-hud" hidden>
+ <div class="gp-timing"><div class="gp-number"><b id="gp-rank">5</b><span>/5</span></div>
+ <div class="gp-timing-center"><div><b id="gp-gate"></b><span id="gp-clock"></span></div><div id="gp-dots"></div></div>
+ <button type="button" id="gp-focus"><span>집중</span><b id="gp-charge"></b></button></div>
+ <div id="gp-info"></div><div id="gp-mission"></div>
+</div>
+<div id="gp-go" hidden></div>
 <div hidden id="pilot-fine-indicator">정밀 조종</div>
 <output id="flight-fps" hidden></output>
 <div id="practice-strip" hidden><span id="practice-tag"></span><strong id="practice-main"></strong><span id="practice-note"></span></div>
@@ -968,6 +985,7 @@
 <span class="section-kicker">FLIGHT PAUSED</span>
 <h2>일시정지</h2>
 <p>준비되면 비행을 계속하세요.</p>
+<div id="gp-pause" hidden></div>
 <div id="practice-stats" hidden></div>
 <div class="time-tools" id="practice-time-tools" hidden>
  <div class="time-buttons"><button type="button" data-time-back>10초 전</button><button type="button" id="practice-pin">지점 저장</button><button type="button" data-time-load disabled>저장 지점 없음</button></div>
@@ -982,6 +1000,7 @@
 </button>
 <div class="pause-options">
 <button type="button" data-flight-review>비행 기록</button>
+<button id="gp-lobby" hidden>리그로 돌아가기</button>
 <button id="practice-edit" hidden>연습 변경</button>
 <button id="practice-slow" hidden aria-pressed="false">속도 1×</button>
 <button id="pause-inspect" class="in-game-inspect">기체 자세히 보기</button>
@@ -1031,6 +1050,7 @@
 </span>
 <p id="match-result-player">
 </p>
+<div id="gp-battle-xp" hidden></div>
 <div id="battle-reward" class="reward-receipt" role="status" aria-live="polite"></div>
 <div class="result-facts">
 <div>
@@ -1131,7 +1151,7 @@
 <b>01</b>
 <span>
 <strong>작전 해역 선택</strong>
-<p>홈에서 비행 연습을 선택하면 곧바로 조종할 수 있습니다. 경기와 미션은 시작에서 선택하세요.</p>
+<p>홈에서 그랑프리나 비행 연습을 바로 시작할 수 있습니다. 경기와 미션은 시작에서 선택하세요.</p>
 </span>
 </div>
 <div>
@@ -1321,6 +1341,42 @@
   <div class="review-row"><span>그래프 또는 경로를 눌러 시점을 선택하세요.</span><button type="button" id="review-export" class="secondary">CSV 저장</button></div>
  </div>
 </dialog>
+<dialog id="gp-dialog" class="gp-shell" aria-labelledby="gp-heading">
+ <header class="gp-top"><div><span class="gp-kicker">APEX / AIR RACING</span><h2 id="gp-heading"><span class="grid-flag"></span>그랑프리</h2></div>
+  <div class="gp-career"><div><b id="gp-level"></b><span id="gp-xp"></span></div><progress id="gp-progress" max="480"></progress></div>
+  <button class="gp-x" type="button" id="gp-close" aria-label="그랑프리 닫기">×</button>
+ </header>
+ <div class="gp-content">
+  <div class="gp-primary">
+   <div class="gp-hero">
+    <canvas id="gp-course" width="960" height="394" aria-hidden="true"></canvas>
+    <div class="gp-overlay"><span id="gp-round"></span><h3 id="gp-name"></h3><span id="gp-location"></span></div>
+   </div>
+   <div id="gp-stages" role="group" aria-label="라운드 미리보기"></div>
+   <div class="gp-rule"><i></i><span>파란 게이트를 통과하세요. <b>금색</b>을 고르면 2.5초 단축, 둘 다 놓치면 9초 추가.</span></div>
+   <div class="gp-rule"><i></i><span>3연속 통과하거나 다른 기체 바로 뒤를 2초간 따라가면 <b>집중</b>을 얻습니다. 집중을 쓰면 4초 동안 모두 느려집니다.</span></div>
+   <details class="gp-guide"><summary>순위와 승급 규칙</summary>
+    <p>승점은 1위부터 12, 9, 7, 5, 3점입니다. 매 라운드 기록은 비행 시간에 보너스와 페널티를 적용합니다. 경기 중 표시되는 시간은 보너스와 페널티를 적용한 기록입니다. 순위는 현재 위치와 시간 차를 바탕으로 추정합니다. 결승에서는 종합 순위에 필요한 기록이 표시됩니다.</p>
+    <p>세 경기 합산 점수가 같으면 1위 횟수, 누적 기록 순으로 비교합니다. 종합 3위 안에 들거나 필요한 경력 XP를 모으면 다음 리그가 열립니다. 일반 전투를 마치거나 미션, 비행 연습 과제를 완료해도 XP를 얻습니다.</p>
+    <p>출전 기체는 세 경기 동안 유지됩니다. 상대 4명은 정해진 경로로 비행하며 기체끼리는 충돌하지 않습니다. 집중은 F4(기본값), 게임패드 X 또는 화면의 집중 버튼으로 사용합니다. 경기 중 시간 복원은 쓸 수 없습니다. 라운드가 끝나면 이 브라우저에 자동 저장됩니다.</p>
+   </details>
+  </div>
+  <div class="gp-secondary">
+   <span class="gp-caption">리그 선택</span><div id="gp-tiers"></div>
+   <label class="gp-caption" for="gp-type">출전 기체</label><select id="gp-type"></select>
+   <div id="gp-record"></div><div id="gp-table"></div>
+   <button type="button" id="gp-restart" hidden>다른 기체로 새 시즌 시작</button>
+   <div id="gp-confirm" hidden>진행 중인 시즌 점수가 초기화됩니다. 기존 우승 기록과 XP는 유지됩니다.
+   <div><button id="gp-replace" type="button">새 시즌 설정</button><button id="gp-cancel" type="button">취소</button></div></div>
+  </div>
+ </div>
+ <footer class="gp-foot"><span id="gp-status" role="status"></span><button type="button" id="gp-launch" class="gp-action">첫 경기 시작 →</button></footer>
+</dialog>
+<dialog id="gp-result" class="gp-shell" aria-labelledby="gp-outcome">
+ <header class="gp-top"><div><span class="gp-kicker" id="gp-event"></span><h2 id="gp-outcome"></h2></div><b id="gp-earned"></b></header>
+ <div class="gp-recap"><div id="gp-result-stats"></div><div id="gp-classification"></div><p id="gp-summary"></p></div>
+ <footer class="gp-foot"><button type="button" id="gp-exit">리그로 돌아가기</button><button type="button" id="gp-next" class="gp-action">다음 경기 →</button></footer>
+</dialog>
 <dialog id="book-dialog" aria-labelledby="book-title">
  <header class="dialog-head">
   <div><span class="section-kicker">APEX / LOGBOOK</span><h2 id="book-title">연습 기록실</h2></div>
@@ -1383,7 +1439,7 @@
     <p id="plan-note" role="status"></p>
    </section>
   </div>
-  <footer><div><div id="practice-renderer"></div><small>단독 비행 · 계정 보상 없음</small></div>
+  <footer><div><div id="practice-renderer"></div><small>이륙·착륙·링 완료 시 경력 XP 지급 · 계정 보상 없음</small></div>
   <button type="submit" class="primary" id="practice-fly">비행 시작</button></footer>
  </form>
 </dialog>
@@ -1652,7 +1708,7 @@
  <div id="toast" role="status" aria-live="polite">
 </div>
  <section id="theatre-tour" hidden aria-label="스탈린그라드 전장 둘러보기"><div><span id="theatre-tour-index">01 / 16</span><h2 id="theatre-tour-name">스탈린그라드</h2><p id="theatre-tour-note">1942년 가을</p></div><div class="theatre-tour-actions"><button id="theatre-tour-prev" aria-label="이전 지점">←</button><button id="theatre-tour-next" aria-label="다음 지점">→</button><button id="theatre-tour-close">출격 준비로 돌아가기</button></div></section>
-<script type="module" src="app.js?v=replay-20261213-2">
+<script type="module" src="app.js?v=grand-20261213-1">
 </script>
 
 <dialog id="graphics-test-dialog" class="graphics-test-overlay" aria-labelledby="graphics-test-heading"><div class="graphics-test-overlay-card"><p class="section-kicker">PROJECT: APEX / PERFORMANCE TRIAL</p><h2 id="graphics-test-heading">그래픽 성능 측정</h2><p id="graphics-test-stage" role="status" aria-live="polite">시험 편대 준비 중</p><progress id="graphics-test-progress" max="1" value="0" aria-label="그래픽 성능 검사 진행률"></progress><p>실제 렌더링과 비행 물리를 측정하고 있습니다.</p><button id="graphics-test-cancel" class="secondary">검사 취소</button></div></dialog></body>
