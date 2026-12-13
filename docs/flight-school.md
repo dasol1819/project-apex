@@ -9,6 +9,22 @@
 - Mouse capture can be replaced by left-drag control. Right drag in chase temporarily orbits. Wheel or +/- changes pilot field of view. The touch stick can move to the other side and be resized. Direction inversion, volume, mute, humidity, sensitivity, trigger rate and gamepad enablement persist on this device.
 - Without WebGL 2 the game offers an instrument-only practice renderer. Use `/?screen=practice&lite=1` to request it explicitly. It projects an artificial horizon, terrain grid, field and course with the pilot camera. It omits 3D assets, buildings, combat and missions. A WebGL-capable browser is needed for the full game.
 
+## Review and performance
+
+- Select **비행 기록** from pause or the crash screen to examine up to three minutes of flight. Drag the plot or use the keyboard slider. Seven readouts follow the cursor. The simulation samples four times a second and retains the final impact. Changing aircraft, restarting or leaving clears the history.
+- **CSV 저장** exports simulation time in seconds, altitude in metres, true airspeed and vertical speed in metres per second, load in g, bank in degrees, throttle input in percent and height above terrain in metres. The graph uses your display units. The history stays in memory until you export it.
+- **설정 → 그래픽·환경 → 자동 해상도 조절** is optional. Select 30, 45 or 60 FPS. After two slow samples it lowers 3D rendering scale in 10 percentage point steps to a 60% floor. After five fast samples it restores scale in 5 point steps. This leaves the HUD, quality preset and simulation rate intact. The FPS display is available separately.
+
 ## Validation
 
-After restoring the web payload and running the native rebuild as described in the README, copy the built module into public. Run `node tests/pilot-practice.mjs`, `node tests/maneuver-stick.mjs`, `node tests/pilot-response.mjs` and `node tests/pilot-instructor.mjs`. The practice suite covers both maps, all 17 aircraft, 132 start combinations, level and approach checks in calm air, record isolation, swept gate crossings, landing boundaries, key aliases and controller disconnects. Level tests measure final drift after 40 simulation seconds. These deterministic cases do not measure hardware frame rate. The desktop and mobile browser suite is included in `tests/pilot-instructor-browser.py`.
+Use a clean checkout with Node 24. Run the following commands to match the deployment build.
+
+```sh
+npm ci
+python3 .deployment/restore.py
+npm run build:combat
+cp web/flight.wasm public/flight.wasm
+git restore web/flight.wasm
+```
+
+Run `node tests/pilot-practice.mjs`, `node tests/maneuver-stick.mjs`, `node tests/pilot-response.mjs` and `node tests/pilot-instructor.mjs`. The practice suite covers both maps, all 17 aircraft, 132 start combinations, level and approach checks in calm air, record isolation, swept gate crossings, landing boundaries, key aliases and controller disconnects. Level tests measure final drift after 40 simulation seconds. These deterministic cases do not measure hardware frame rate. The desktop and mobile browser suite is included in `tests/pilot-instructor-browser.py`.

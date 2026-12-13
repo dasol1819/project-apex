@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PracticeFlight,crossing,getBest,recordKey,formatTime,spawnPractice} from '../web/practice-core.js';
+import {FlightHistory,FlightPerformance} from '../web/pilot-frame.js';
 import {PathHold} from '../web/pilot-path.js';
 import {PadButtons,padThrottle,connectedPad,preferences,savePreferences,loadPreferences} from '../web/pilot-preferences.js';
 import {createPCControls} from '../web/pc-controls.js';
@@ -14,6 +15,27 @@ const run=new PracticeFlight(config,storage);
 const point=(x,y,z)=>{
  const s=Array(104).fill(0);s[0]=x;s[1]=y;s[2]=z;s[13]=165;s[31]=y;return s;
 };
+const meter=new FlightPerformance();
+const frames=(n,dt,target)=>{for(let i=0;i<n;i++)meter.sample(dt,true,target);};
+frames(200,1/20,0);assert.equal(meter.scale,1);
+frames(24,1/20,45);assert.equal(meter.scale,1);
+meter.sample(.2,false,45);frames(24,1/20,45);assert.equal(meter.scale,1);
+frames(240,1/20,45);assert.equal(meter.scale,.6);
+meter.idle();frames(305,1/60,45);assert.equal(meter.scale,.65);
+frames(3000,1/60,45);assert.equal(meter.scale,1);
+assert.equal(preferences({adaptive:'999'}).adaptive,'0');
+assert.equal(preferences({adaptive:'45',showFps:true}).showFps,true);
+const history=new FlightHistory(),snap=point(0,2300,0);
+snap[29]=Math.PI/2;snap[18]=1.1;
+for(let i=0;i<=240*120;i++){snap[32]=i/120;history.add(snap,.8);}
+assert.equal(history.count,721);
+assert.equal(history.rows()[0][0],60);
+assert.deepEqual(history.rows().at(-1),[240,2300,165,0,1.1,90,80,2300]);
+snap[32]=240.1;snap[33]=1;history.add(snap,.9);
+snap[32]=243;history.add(snap,.9);
+assert.equal(history.rows().at(-1)[0],240.1);
+snap[32]=0;snap[33]=0;history.add(snap,.3);
+assert.equal(history.count,1);assert.ok(!history.frozen);
 const gate={x:0,y:0,z:2,radius:3};
 assert.equal(crossing([0,0,1],[0,0,3],gate),.5);
 assert.equal(crossing([4,0,1],[4,0,3],gate),null);
@@ -109,4 +131,4 @@ for(const map of ['ocean','stalingrad']){
   hold.cancel();assert.equal(hold.step(v,dt),undefined);
  }
 }
-console.log(JSON.stringify({result:'PASS',spawns,levels,approaches,maxDrift,maxOffset,records:true,controls:true}));
+console.log(JSON.stringify({result:'PASS',spawns,levels,approaches,maxDrift,maxOffset,records:true,controls:true,review:true,adaptive:true}));

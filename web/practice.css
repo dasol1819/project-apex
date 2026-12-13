@@ -45,9 +45,10 @@ body:not(.practice-active) #level-flight{display:none}
 .practice-active .bottom-bar{font-size:12px}
 #practice-dialog [hidden],#practice-strip[hidden],#practice-stats[hidden],.pause-options [hidden],.no-hud :is(#level-flight,#practice-strip){display:none!important}
 .pilot-help{margin-bottom:16px}
-.compact-flight #stick{--size:min(var(--pilot-size,84px),23vh);width:var(--size);height:var(--size);bottom:calc(18px + var(--safe-bottom));left:calc(72px + var(--safe-left))}
+.compact-flight{--size:min(var(--pilot-size,84px),23vh)}
+.compact-flight #stick{width:var(--size);height:var(--size);bottom:calc(18px + var(--safe-bottom));left:calc(72px + var(--safe-left))}
 .compact-flight #stick span{left:calc(50% - 14px);top:calc(50% - 14px)}
-.compact-flight #touch-brake{bottom:calc(min(var(--pilot-size,84px),23vh) + 24px + var(--safe-bottom));left:calc(72px + var(--safe-left))}
+.compact-flight #touch-brake{bottom:calc(var(--size) + 24px + var(--safe-bottom));left:calc(72px + var(--safe-left))}
 .compact-flight.right-stick #stick,.compact-flight.right-stick #touch-brake{left:auto;right:calc(20px + var(--safe-right))}
 .compact-flight.right-stick #fire-button{right:auto;left:calc(78px + var(--safe-left))}
 .compact-flight #level-flight{top:auto;bottom:calc(55px + var(--safe-bottom));right:calc(18px + var(--safe-right));min-height:44px}
@@ -93,4 +94,50 @@ body:not(.practice-active) #level-flight{display:none}
 @media(max-width:600px) and (orientation:portrait){
  .hangar-launch .practice-open{grid-column:1/-1}
  .practice-active #control-hint{display:none}
+}
+#review-dialog{width:min(780px,calc(100vw - 24px));height:auto;max-height:calc(100dvh - 24px);overflow:auto;background:#101e2a;border-radius:8px}
+#review-dialog[open]{display:block}
+#review-dialog .dialog-head,.review-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#review-dialog .dialog-head{padding:18px 24px;height:auto}
+#review-title{margin:6px 0 0}
+.review-body{padding:18px 24px 24px;font-size:14px;color:#b9d3e0}
+#review-chart{width:100%;height:clamp(130px,26vh,252px);touch-action:none;background:#0a1924;cursor:crosshair;border-radius:6px;margin:12px 0}
+#review-metric{padding:10px 26px 10px 12px;font-size:14px}
+#review-seek{width:100%;min-height:36px;accent-color:#f5c984}
+#review-values{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:14px 0 20px}
+#review-values span{display:grid;gap:5px;font-size:13px}
+#review-values b,.review-row b{color:#f1f7ff;font-variant-numeric:tabular-nums;font-size:15px}
+#review-values .selected b{color:#93ede2}#review-time{color:#ffda93;font:16px var(--mono)}
+#flight-fps{position:absolute;right:calc(var(--edge) + var(--safe-right));bottom:calc(8px + var(--safe-bottom));color:#e1fdff;font:12px var(--mono);text-shadow:0 1px 3px #06111e;background:#0a1b2ab3;padding:5px;border-radius:3px}
+#flight-fps[hidden],.no-hud #flight-fps{display:none}
+#practice-stats:not([hidden])~.pause-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:560px){
+ #review-values{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .review-body,#review-dialog .dialog-head{padding:12px}.review-row{gap:8px;font-size:12px}
+ #review-metric{width:100%}
+ #practice-stats:not([hidden])~.pause-options button{padding:8px;font-size:12px}
+}
+
+/* Keep the three touch targets apart as the stick changes size or side. */
+.compact-flight #touch-brake,.compact-flight #flight-controls-toggle{bottom:calc(var(--size) + 24px + var(--safe-bottom))}
+.compact-flight #touch-brake{width:66px;justify-content:center}
+.compact-flight #flight-controls-toggle{left:calc(144px + var(--safe-left))}
+.compact-flight.right-stick #flight-controls-toggle{left:auto;right:calc(92px + var(--safe-right))}
+.compact-flight.right-stick #weapon-rack{right:auto;left:calc(72px + var(--safe-left))}
+.compact-flight.right-stick :is(#weapon-select,.defence-button){right:auto;left:calc(158px + var(--safe-left))}
+#flight-fps{pointer-events:none;bottom:auto;top:calc(12px + var(--safe-top));right:auto;left:calc(60px + var(--safe-left));z-index:5}
+.compact-flight #flight-fps{top:calc(11px + var(--safe-top));left:calc(40px + var(--safe-left));font-size:10px}
+@media(max-width:620px) and (orientation:portrait){
+ .compact-flight{--size:min(var(--pilot-size,84px),23vh,calc(100vw - 236px))}
+ .compact-flight #touch-brake{width:52px;padding:4px}
+ .compact-flight #flight-controls-toggle{left:calc(130px + var(--safe-left))}
+ .compact-flight.right-stick #flight-controls-toggle{right:calc(78px + var(--safe-right))}
+ .compact-flight.right-stick #weapon-select{left:calc(72px + var(--safe-left))}
+ .compact-flight.right-stick #fire-button{left:calc(68px + var(--safe-left))}
+ .compact-flight.right-stick .defence-button{left:calc(144px + var(--safe-left))}
+ .compact-flight #practice-strip{width:max-content;bottom:calc(max(190px,var(--size) + 76px) + var(--safe-bottom))}
+ .compact-flight #toast{bottom:auto;top:calc(58px + var(--safe-top));width:max-content;max-width:92vw;padding:8px 12px}
+}
+@media(max-width:620px) and (orientation:landscape){
+ .compact-flight #practice-strip{bottom:auto}
 }

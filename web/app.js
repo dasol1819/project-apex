@@ -17,6 +17,8 @@ import {nativePreset,selectedPreset,savePreset,weaponFor,rfCount,availableWeapon
 import {createLoadoutPicker} from './loadout-picker.js';
 import {AIRCRAFT,aircraftDefinition,simAircraft,partInstalled,partLabelFor,disposeObject,aircraftConfiguration} from './aircraft-catalog.js';
 import {createPCControls,keyLabel} from './pc-controls.js?v=flightdeck-1';
+import {FlightPerformance,FlightHistory} from './pilot-frame.js';
+import {installReview} from './flight-review.js';
 import {PathHold} from './pilot-path.js';
 import {PracticeFlight,spawnPractice,courses} from './practice-core.js';
 import {installPractice,practiceUI,practiceMap,drawCourse} from './practice-view.js';
@@ -58,6 +60,7 @@ let display=loadDisplay(displayStorage()),controlMode=loadControlMode(displaySto
 const pilotAuthority=new PilotAuthority();pilotAuthority.reset(controlMode);
 const pilotAxes=new PilotAxisInput(loadAxisSettings(displayStorage()));
 const maneuverStick=new ManeuverStick();
+const performanceMeter=new FlightPerformance(),flightHistory=new FlightHistory();
 const preferences=loadPreferences(displayStorage());
 const padButtons=new PadButtons(),pathHold=new PathHold();
 let pad=null,padZoom=0,pilotFov=74,dragFallback=false,lookBack=null,lastRestart=-Infinity;
@@ -86,6 +89,9 @@ function savePilot(){
  savePreferences(displayStorage(),preferences);
 }
 function installPreferences(){
+ installReview(flightHistory,()=>display,()=>aircraftDefinition(playerType).name);
+ $('panel-level').onclick=()=>{setInfoPanel(null,false);levelFlight();};
+ $('panel-center').onclick=()=>{setInfoPanel(null,false);resumePilotAim();};
  ({sensitivity,volume,humidity,muted}=preferences);syncSound();
  for(const [name,value] of Object.entries(preferences)){
   const field=$('pilot-'+name);if(!field)continue;
@@ -95,6 +101,7 @@ function installPreferences(){
   field.oninput=()=>{
    preferences[name]=numeric?+field.value/scale:bool?field.value==='on':field.value;
    if(name==='pointer')dragFallback=false;
+   if(name==='adaptive'){performanceMeter.reset();resize();}
    if(name==='pad'){pad=null;padButtons.clear();pilotAxes.reset();}
    show();syncPointer();syncControlMode();savePilot();
   };
@@ -109,7 +116,8 @@ function installPreferences(){
  syncPointer();syncControlMode();
 }
 function levelFlight(){
- if(!started||paused||viewData?.[33]||daggerDirector)return;
+ if(!started||paused||viewData?.[33])return;
+ if(daggerDirector){toast('이 미션에서는 수평 복귀를 사용할 수 없습니다.');return;}
  if(pathHold.active&&!pathHold.approach){pathHold.cancel();toast('고도 유지 해제');return;}
  const state=readState();
  if(state[34]){toast('이륙 후 수평 복귀를 사용할 수 있어요.');return;}
@@ -252,7 +260,7 @@ function resumePilotAim(){pathHold.cancel();aimCursor.reset(new T.Quaternion(...
 function movePilotAim(dx,dy){const fromAxes=pilotAuthority.axesActive&&!pilotAuthority.pointerDuringAxes;if(!pilotAuthority.pointerMoved(dx,dy))return false;pathHold.cancel();if(fromAxes&&sim)aimCursor.reset(new T.Quaternion(...readState().slice(6,10)));aimCursor.move(dx,preferences.invertMouse?-dy:dy,cssW,cssH,sensitivity,camera?.quaternion);return true}
 function resetPilotAuthority(){pathHold.cancel();pilotAuthority.reset(controlMode);pilotAxes.reset();maneuverStick.reset();sim?.set_pilot_g_command?.(0);sim?.set_pilot_override(pilotAuthority.direct?1:0);sim?.set_pilot_axis_override?.(0)}
 function resetFlight(){
- lastRestart=-Infinity;
+ flightHistory.reset();lastRestart=-Infinity;
  if(practice){
   practiceTools(true);
   $('practice-slow').setAttribute('aria-pressed','false');
@@ -329,6 +337,7 @@ async function startPractice(setup){
  practiceReturn={map:mapId,weather,view,fbw,inspectDamage,noHud:document.body.classList.contains('no-hud')};
  try{
   if(theatreTour>=0)inspectTheatre(-1);
+  performanceMeter.reset();
   if(!lite)chooseAircraft(setup.type);
   else{
    playerType=setup.type;sim.set_aircraft_type(playerType);
@@ -337,7 +346,7 @@ async function startPractice(setup){
    mig23Wing=playerType===16?createMig23SweepController(sim):null;
   }
   practice=new PracticeFlight(setup,displayStorage());
-  preparingFlight=true;mapId=setup.map;weather=setup.weather;$('weather').value=String(weather);
+  preparingFlight=true;mapId=setup.map;weather=setup.weather;resize();$('weather').value=String(weather);
   if(lite){setTerrainMap(mapId);setAirbasesEnabled(mapId==='ocean');}
   else{
    world.setMap(mapId);setInspect(false);
@@ -379,9 +388,9 @@ function updateInstrumentPose(){
  forward.set(0,0,-1).applyQuaternion(quat);right.set(1,0,0).applyQuaternion(quat);up.set(0,1,0).applyQuaternion(quat);
  pilotRig.update(camera,pos,quat,playerType);camera.fov=pilotFov;camera.updateProjectionMatrix();
 }
-function tickPractice(dt){
+function tickPractice(dt,state){
  const wasDone=practice.done;
- practice.tick(new Float64Array(sim.memory.buffer,sim.get_state(),104),dt);
+ practice.tick(state,dt);
  if(!wasDone&&practice.done){
   $('paused').querySelector('h2').textContent=practice.next?'연습 완료':({slalom:'코스 완주',landing:'착륙 성공',runway:'이륙 성공'})[practice.setup.course];
   $('paused').querySelector('p').textContent=practice.invalid&&practice.splits.length?'배속 연습 · 기록 제외':practice.record?(practice.saved?'개인 최고 기록을 저장했어요.':'이번 세션의 최고 기록입니다.'):'계속 비행하거나 다시 도전하세요.';
@@ -418,6 +427,7 @@ async function startMission(id){
  }catch(error){preparingFlight=false;missionRun=null;const restore=missionRestore;missionRestore=null;if(restore){mapId=restore.map;weather=restore.weather;world.setMap(mapId);chooseAircraft(restore.type);updateMapLabels();resetFlight()}throw error}
 }
 function prepareMissionPhase(){
+ flightHistory.reset();
  if(!missionRun)return;if(missionRun.definition.id===DAGGER_ID){prepareDaggerChapter(missionRun.chapter);return}const combatMission=missionRun.definition.id==='combat-basics',phase=missionRun.phase.id;sim.set_map(mapCode('ocean'));
  if(combatMission){sim.reset(0);sim.set_loadout(8)}else{sim.reset_sortie_spawn(0,0,0);sim.set_loadout(3)}combat.reset();
  if(combatMission){
@@ -498,7 +508,7 @@ function retryMission(){
  if(wasComplete&&accounts.user){missionAttempt=null;const next=missionRun;accounts.startMission(next.definition.id).then(attempt=>{if(missionRun===next)missionAttempt=attempt}).catch(()=>{})}
 }
 
-function restorePlayerAfterRespawn(){if(playerType===16){mig23Wing??=createMig23SweepController(sim);mig23Wing.reset();}readState();sim.set_bombs_enabled(weaponMode==='bomb'?1:0);gearTarget=viewData[21];brakeTarget=0;throttle=viewData[42];pitch=roll=yaw=0;key.clear();pc?.clear();clearTouchControls({releasePointer:false});resetPilotAuthority();sim.set_missile_enabled(weaponMode==='missile'?1:0);sim.set_amraam_enabled(weaponMode==='amraam'?1:0);sim.set_tvc(tvc?1:0);applyWeather();aimCursor.reset(new T.Quaternion(...viewData.slice(6,10)));sim.set_aim_direction(...aimCursor.direction,controlMode==='aim'?1:0);aimRig.reset();cameraInitialized=false;fatalAt=-1;wasCrashed=landedNotified=false;pathHistory.length=0;effects?.reset();damageEffects?.reset();$('crash').hidden=true;syncSwitches();audio.resume();toast('후방 재출격 · 기체/탄약 보충 · 3초 보호');}
+function restorePlayerAfterRespawn(){flightHistory.reset();if(playerType===16){mig23Wing??=createMig23SweepController(sim);mig23Wing.reset();}readState();sim.set_bombs_enabled(weaponMode==='bomb'?1:0);gearTarget=viewData[21];brakeTarget=0;throttle=viewData[42];pitch=roll=yaw=0;key.clear();pc?.clear();clearTouchControls({releasePointer:false});resetPilotAuthority();sim.set_missile_enabled(weaponMode==='missile'?1:0);sim.set_amraam_enabled(weaponMode==='amraam'?1:0);sim.set_tvc(tvc?1:0);applyWeather();aimCursor.reset(new T.Quaternion(...viewData.slice(6,10)));sim.set_aim_direction(...aimCursor.direction,controlMode==='aim'?1:0);aimRig.reset();cameraInitialized=false;fatalAt=-1;wasCrashed=landedNotified=false;pathHistory.length=0;effects?.reset();damageEffects?.reset();$('crash').hidden=true;syncSwitches();audio.resume();toast('후방 재출격 · 기체/탄약 보충 · 3초 보호');}
 let preparingFlight=false,prepareSerial=0,lastBattleResult='';
 function updateBattleDescription(){$('battle-description').textContent='승점 2,400점 선취 · 중앙 거점 +5점/초 · 적기 격추 +30점 · 적 최종 비행장 파괴 +2,400점 · 재출격 5초';}
 function fleetOptions(){return{mode:'battlefield',allies:+$('ally-count').value,enemies:+$('enemy-count').value,skill:+$('ai-skill').value,ai:$('combat-ai').checked,playerType,allyType:$('ally-aircraft').value,enemyType:$('enemy-aircraft').value};}
@@ -509,8 +519,13 @@ function finishStartFlight(){if((!ready&&!lite)||started)return;if(theatreTour>=
   return;
  }
  toast(mapId==='ocean'&&scenario===0?'브레이크를 풀고 추력을 높여 활주로에서 가속한 뒤 조준점을 서서히 올려 이륙하세요':controlMode==='aim'?(scenario===0?'추력을 올려 가속한 뒤 조준점을 위로 옮겨 이륙하세요':'마우스 이동 / 화면 드래그로 방향 조준 · 키보드 추가 조종'):scenario===0?`W 또는 슬라이더로 추력 증가 · ${formatNumber(speedValue(175/KT,display.speedUnit))}–${speedText(185/KT)}에서 기수 들기`:'SPACE / 왼쪽 클릭으로 기관포 · 오른쪽 드래그로 시점 조작')}
-function returnMenu(){if(practice){leavePractice();return;}daggerTransition++;daggerLoading=false;academy?.transition(false);daggerDirector?.dispose();daggerDirector=null;const wasSAM=samSortie,wasMission=!!missionRun,restore=samSortie?samRestore:missionRestore;samSortie=false;samRestore=null;sim?.sam_clear_sites();missionRun=null;missionRestore=null;missionAttempt=null;missionEnding=false;missionWorld?.update(null);academy?.renderRun(null);academy?.closeResult();document.body.classList.remove('mission-active');prepareSerial++;started=false;paused=false;key.clear();pc?.clear();clearTouchControls();setMenuStage('home');acc=0;setInfoPanel(null,false);document.body.classList.add('preflight');document.body.classList.remove('flying','pilot-view');$('paused').hidden=$('crash').hidden=true;resetFlight();if((wasMission||wasSAM)&&restore){mapId=restore.map;weather=restore.weather;$('weather').value=String(weather);world.setMap(mapId);combat.configure({mode:'battlefield',allies:0,enemies:0,ai:false});chooseAircraft(restore.type);updateMapLabels();buildMap();resetFlight();setMenuStage('missions');}$('session-label').textContent='PREFLIGHT';audio.quiet()}
-function setPaused(value){if(!started||daggerLoading||missionEnding)return;lastRestart=-Infinity;paused=value;acc=0;key.clear();pc?.clear();pitch=roll=yaw=0;clearTouchControls();$('paused').hidden=!paused;$('pause').setAttribute('aria-label',paused?'비행 계속':'일시정지 메뉴');$('pause').classList.toggle('on',paused);interfaceUI?.closeCamera();$('session-label').textContent=paused?'PAUSED':viewData?.[33]?'WRECKAGE':flightName();if(paused)audio.quiet();else{audio.resume();$('scene').focus();if(!useDrag()&&lastPointer==='mouse')mouseCapture?.request()}updateUI()}
+function returnMenu(){
+ const scaled=performanceMeter.scale!==1;
+ performanceMeter.reset();flightHistory.reset();
+ if(scaled)resize();
+ if(practice){leavePractice();return;}daggerTransition++;daggerLoading=false;academy?.transition(false);daggerDirector?.dispose();daggerDirector=null;const wasSAM=samSortie,wasMission=!!missionRun,restore=samSortie?samRestore:missionRestore;samSortie=false;samRestore=null;sim?.sam_clear_sites();missionRun=null;missionRestore=null;missionAttempt=null;missionEnding=false;missionWorld?.update(null);academy?.renderRun(null);academy?.closeResult();document.body.classList.remove('mission-active');prepareSerial++;started=false;paused=false;key.clear();pc?.clear();clearTouchControls();setMenuStage('home');acc=0;setInfoPanel(null,false);document.body.classList.add('preflight');document.body.classList.remove('flying','pilot-view');$('paused').hidden=$('crash').hidden=true;resetFlight();if((wasMission||wasSAM)&&restore){mapId=restore.map;weather=restore.weather;$('weather').value=String(weather);world.setMap(mapId);combat.configure({mode:'battlefield',allies:0,enemies:0,ai:false});chooseAircraft(restore.type);updateMapLabels();buildMap();resetFlight();setMenuStage('missions');}$('session-label').textContent='PREFLIGHT';audio.quiet()}
+function setPaused(value){if(!started||daggerLoading||missionEnding)return;
+ if(value&&sim&&!flightHistory.count)flightHistory.add(readState(),throttle);lastRestart=-Infinity;paused=value;acc=0;key.clear();pc?.clear();pitch=roll=yaw=0;clearTouchControls();$('paused').hidden=!paused;$('pause').setAttribute('aria-label',paused?'비행 계속':'일시정지 메뉴');$('pause').classList.toggle('on',paused);interfaceUI?.closeCamera();$('session-label').textContent=paused?'PAUSED':viewData?.[33]?'WRECKAGE':flightName();if(paused)audio.quiet();else{audio.resume();$('scene').focus();if(!useDrag()&&lastPointer==='mouse')mouseCapture?.request()}updateUI()}
 function setView(name){if(lite&&name!=='pilot')return;lookBack=null;aimTouch=drag=null;view=name;interfaceUI?.camera(name);if(name==='pilot'&&inspectDamage)setInspect(false);document.body.classList.toggle('pilot-view',started&&name==='pilot');document.querySelectorAll('[data-view]').forEach(b=>{const active=b.dataset.view===name;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});if(view==='orbit'){orbitAz=.6;orbitEl=.22}flybyAge=100;cameraInitialized=false}
 function openDialog(id){if($(id).open)return;if(id==='settings-dialog')graphicsSettings?.refresh();dialogWasRunning=started&&!paused;if(dialogWasRunning)setPaused(true);$(id).showModal()}
 function closeDialog(id){$(id).close()}
@@ -716,8 +731,8 @@ function updateCamera(dt){const zoom=(pc?.down('zoom_out')?1:0)-(pc?.down('zoom_
  const targetFov=view==='flyby'?clamp(1500/camera.position.distanceTo(anchor),9,42):started?56+6*clamp((viewData[13]-90)/260,0,1):43;
  camera.fov=T.MathUtils.lerp(camera.fov,targetFov,1-Math.exp(-dt*3));camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
-function applyGraphics(mode){graphics.setMode(mode);if(renderer&&world&&effects){world.setQuality(graphics.profile);effects.setQuality(graphics.profile.heat);nextFrameAt=0;resize();}}
-function resize(){cssW=innerWidth;cssH=innerHeight;compactHUD=isCompactFlightLayout(cssW,cssH,window.matchMedia?.('(pointer:coarse)').matches??false);document.body.classList.toggle('compact-flight',compactHUD);$('throttle').setAttribute('aria-orientation',compactHUD?'vertical':'horizontal');if(!compactHUD&&!$('flight-controls-panel').hidden)setInfoPanel(null,false);if(!renderer&&!lite)return;if(renderer){renderer.setPixelRatio(graphics.pixelRatio(cssW,cssH,devicePixelRatio));renderer.setSize(cssW,cssH,false);}camera.aspect=cssW/cssH;camera.updateProjectionMatrix();hudScale=Math.min(devicePixelRatio,2,Math.sqrt(8294400/(cssW*cssH)));$('hud').width=cssW*hudScale;$('hud').height=cssH*hudScale;lite?.resize(cssW,cssH,hudScale)}
+function applyGraphics(mode){performanceMeter.reset();graphics.setMode(mode);if(renderer&&world&&effects){world.setQuality(graphics.profile);effects.setQuality(graphics.profile.heat);nextFrameAt=0;resize();}}
+function resize(){cssW=innerWidth;cssH=innerHeight;compactHUD=isCompactFlightLayout(cssW,cssH,window.matchMedia?.('(pointer:coarse)').matches??false);document.body.classList.toggle('compact-flight',compactHUD);$('throttle').setAttribute('aria-orientation',compactHUD?'vertical':'horizontal');if(!compactHUD&&!$('flight-controls-panel').hidden)setInfoPanel(null,false);if(!renderer&&!lite)return;if(renderer){renderer.setPixelRatio(graphics.pixelRatio(cssW,cssH,devicePixelRatio)*performanceMeter.scale);renderer.setSize(cssW,cssH,false);}camera.aspect=cssW/cssH;camera.updateProjectionMatrix();hudScale=Math.min(devicePixelRatio,2,Math.sqrt(8294400/(cssW*cssH)));$('hud').width=cssW*hudScale;$('hud').height=cssH*hudScale;lite?.resize(cssW,cssH,hudScale)}
 function navX(x){const b=MAPS[mapId].bounds;return(x-b.minX)/(b.maxX-b.minX)*220}
 function navZ(z){const b=MAPS[mapId].bounds;return(z-b.minZ)/(b.maxZ-b.minZ)*156}
 function buildMap(){
@@ -739,6 +754,8 @@ function drawMap(){if(!mapBase||$('map').hidden)return;mapCtx.clearRect(0,0,220,
 const num=(v,n=0)=>Number(v).toLocaleString('en-US',{maximumFractionDigits:n,minimumFractionDigits:n});
 function updateUI(){
  if(lite&&!practice)return;
+ const fps=$('flight-fps');fps.hidden=!started||!preferences.showFps||paused;
+ if(!fps.hidden)fps.textContent=(performanceMeter.fps?Math.round(performanceMeter.fps):'—')+' FPS · '+(lite?'경량':Math.round(performanceMeter.scale*100)+'%');
  if((samSortie||daggerDirector&&missionRun?.chapter===0)&&sim?.get_sam_state){const a=new Float64Array(sim.memory.buffer,sim.get_sam_state(),252);academy?.renderSAM(a,started);if(a[4]!==samNotice){samNotice=a[4];if(a[4]===2)toast('SAM 추적 경보 · 능선 아래로 비행해 레이더 시야를 끊으세요.');if(a[4]===3)toast('지대공 미사일 발사 · 채프 / 혼합 기만체와 회피 기동');}}else academy?.renderSAM(null,false);
 if(!viewData)return;
  const level=$('level-flight'),levelText=pathHold.active?(pathHold.approach?'진입 보조 중':'고도 유지 중'):'수평 복귀';
@@ -865,8 +882,8 @@ function frame(now){requestAnimationFrame(frame);
  if((!ready&&!lite)||aircraftInspector?.active)return;
  pollPad();
  const active=started&&!paused&&!combat?.finished;
- if(!lite&&graphics.sample(elapsed,active)){
-  renderer.setPixelRatio(graphics.pixelRatio(cssW,cssH,devicePixelRatio));renderer.setSize(cssW,cssH,false);
+ if(performanceMeter.sample(elapsed,active,lite?0:+preferences.adaptive)&&!lite){
+  renderer.setPixelRatio(graphics.pixelRatio(cssW,cssH,devicePixelRatio)*performanceMeter.scale);renderer.setSize(cssW,cssH,false);
  }
  const step=1/120,simDt=active?dt*(practice?.slow ? .5 : 1):0;
  if(active){
@@ -876,7 +893,11 @@ function frame(now){requestAnimationFrame(frame);
    if(playerType===16){mig23Wing??=createMig23SweepController(sim);mig23Wing.update(step,readState());}
    if(lite)sim.step(step);
    else {steerTutorialTarget();daggerDirector?.beforeStep(step);combat.step(step);updateMission(step);}
-   if(practice)tickPractice(step);
+   if(practice||!flightHistory.frozen){
+    const state=new Float64Array(sim.memory.buffer,sim.get_state(),104);
+    flightHistory.add(state,throttle);
+    if(practice)tickPractice(step,state);
+   }
    if(paused){acc=0;break;}
    acc-=step;ticks++;
   }
