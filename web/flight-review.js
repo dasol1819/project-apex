@@ -1,5 +1,6 @@
 import {altitudeValue,verticalValue,speedValue} from './display-units.js';
-import {formatTime} from './practice-core.js';
+import {drawRoute,nearestWaypoint,sampleIndex} from './flight-route.js?v=replay2';
+import {formatTime} from './practice-core.js?v=replay2';
 const $=id=>document.getElementById(id);
 const metrics=[
  ['고도', (x,u)=>altitudeValue(x,u.altitudeUnit),u=>u.altitudeUnit,0],
@@ -10,17 +11,49 @@ const metrics=[
  ['추력',x=>x,()=>'%',0],
  ['지면 기준 높이',(x,u)=>altitudeValue(x,u.altitudeUnit),u=>u.altitudeUnit,0]
 ];
-export function installReview(history,units,aircraft,getPractice){
+export function installReview(history,units,aircraft,getPractice,rewind,restore){
  const dialog=$('review-dialog'),seek=$('review-seek'),chart=$('review-chart'),metric=$('review-metric'),c=chart.getContext('2d');
- let rows=[],values=[],min=0,max=0;
+ const map=$('review-track'),play=$('review-play'),rate=$('review-rate'),jump=$('review-restore');
+ let rows=[],values=[],track=[],points=[],min=0,max=0,oblique=false,raf=0,previous=0,cursor=0,frame=null;
+ function stop(){
+  if(raf)cancelAnimationFrame(raf);
+  raf=0;play.textContent='재생';play.setAttribute('aria-pressed','false');
+ }
+ function advance(now){
+  if(!dialog.open||document.hidden||!rows.length){stop();return;}
+  cursor+=(now-previous)*.001*Number(rate.value);previous=now;
+  const index=sampleIndex(rows,cursor);
+  if(index!==+seek.value){seek.value=index;render();}
+  if(cursor>=rows.at(-1)[0])stop();else raf=requestAnimationFrame(advance);
+ }
+ play.onclick=()=>{
+  if(raf){stop();return;}
+  if(+seek.value===rows.length-1){seek.value=0;render();}
+  cursor=rows[+seek.value][0];previous=performance.now();
+  play.textContent='정지';play.setAttribute('aria-pressed','true');raf=requestAnimationFrame(advance);
+ };
+ function skip(seconds){stop();seek.value=sampleIndex(rows,rows[+seek.value][0]+seconds);render();}
+ $('review-before').onclick=()=>skip(-5);$('review-after').onclick=()=>skip(5);
+ $('review-view').onclick=e=>{
+  oblique=!oblique;e.currentTarget.textContent=oblique?'평면 보기':'입체 보기';
+  e.currentTarget.setAttribute('aria-pressed',String(oblique));render();
+ };
+ jump.onclick=()=>{if(frame&&getPractice()){stop();restore(frame);}};
+ function selectRoute(e){
+  if(!points.length)return;
+  stop();const r=map.getBoundingClientRect();seek.value=nearestWaypoint(points,e.clientX-r.left,e.clientY-r.top,+seek.value);render();
+ }
+ map.onpointerdown=e=>{map.setPointerCapture(e.pointerId);selectRoute(e);};
+ map.onpointermove=e=>{if(map.hasPointerCapture(e.pointerId))selectRoute(e);};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
  for(const [i,[name]] of metrics.entries())metric.add(new Option(name,i));
- dialog.addEventListener('close',()=>{rows=[];values=[];});
+ dialog.addEventListener('close',()=>{stop();rows=[];values=[];track=[];points=[];frame=null;});
  function renderSplits(){
   const flight=getPractice(),details=$('review-splits'),table=$('review-laps');
   table.replaceChildren();details.open=false;
   details.hidden=!flight?.splits.length;
   if(details.hidden)return;
-  details.querySelector('summary').textContent='링별 통과 기록 · '+flight.splits.length+' / 8'+(flight.invalid?' · 배속 연습':'');
+  details.querySelector('summary').textContent='링별 통과 기록 · '+flight.splits.length+' / 8'+(flight.invalid?' · 기록 제외':'');
   for(const [i,time] of flight.splits.entries()){
    const tr=table.insertRow(),previous=flight.reference?.splits[i];
    const elapsed=time-(flight.splits[i-1]||0);
@@ -42,7 +75,13 @@ export function installReview(history,units,aircraft,getPractice){
  }
  function render(){
   const i=+seek.value,p=rows[i];if(!p)return;
-  const u=units(),metricId=+metric.value;
+  const u=units(),metricId=+metric.value,flight=getPractice();
+  points=drawRoute(map,track,rows,i,oblique,flight);
+  frame=flight?rewind.find(p[0]):null;
+  jump.hidden=!flight;jump.disabled=!frame;
+  jump.textContent=frame?formatTime(frame.time)+' 복원':'복원 구간 밖';
+  jump.title='연습 중 최근 45초의 지점을 1초 단위로 복원합니다. 복원하면 이번 기록은 제외됩니다.';
+  play.disabled=rows.length<2;
   const start=rows[0][0],end=rows.at(-1)[0],span=Math.max(.001,end-start);
   const w=chart.clientWidth,h=chart.clientHeight;
   const dpr=Math.min(window.devicePixelRatio||1,2);
@@ -73,16 +112,14 @@ export function installReview(history,units,aircraft,getPractice){
  function position(e){
   const r=chart.getBoundingClientRect();
   const t=rows[0][0]+Math.min(1,Math.max(0,(e.clientX-r.left-10)/(r.width-20)))*(rows.at(-1)[0]-rows[0][0]);
-  let lo=0,hi=rows.length-1;
-  while(lo<hi){const mid=(lo+hi)>>1;if(rows[mid][0]<t)lo=mid+1;else hi=mid;}
-  seek.value=lo>0&&t-rows[lo-1][0]<rows[lo][0]-t?lo-1:lo;render();
+  stop();seek.value=sampleIndex(rows,t);render();
  }
  chart.onpointerdown=e=>{chart.setPointerCapture(e.pointerId);position(e);};
  chart.onpointermove=e=>{if(chart.hasPointerCapture(e.pointerId))position(e);};
- seek.oninput=render;metric.onchange=refresh;
+ seek.oninput=()=>{stop();render();};metric.onchange=refresh;
  window.addEventListener('resize',()=>{if(dialog.open)render();});
  for(const b of document.querySelectorAll('[data-flight-review]'))b.onclick=()=>{
-  rows=history.rows();if(!rows.length)return;
+  stop();track=history.track();rows=history.rows();if(!rows.length)return;
   $('review-aircraft').textContent=aircraft()+' · 최근 3분';
   seek.max=rows.length-1;seek.value=seek.max;
   renderSplits();dialog.showModal();dialog.scrollTop=0;refresh();
