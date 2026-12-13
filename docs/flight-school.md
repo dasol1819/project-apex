@@ -9,9 +9,18 @@
 - Mouse capture can be replaced by left-drag control. Right drag in chase temporarily orbits. Wheel or +/- changes pilot field of view. The touch stick can move to the other side and be resized. Direction inversion, volume, mute, humidity, sensitivity, trigger rate and gamepad enablement persist on this device.
 - Without WebGL 2 the game offers an instrument-only practice renderer. Use `/?screen=practice&lite=1` to request it explicitly. It projects an artificial horizon, terrain grid, field and course with the pilot camera. It omits 3D assets, buildings, combat and missions. A WebGL-capable browser is needed for the full game.
 
+## Repeating a manoeuvre
+
+- Press **F3** to toggle fine steering. Its default strength is 35%. Adjust it between 20% and 70% in **설정 → 조작**. This leaves throttle and brake response unchanged. In the same panel, expand **스틱 반응 테스트** and drag the circle or move the connected gamepad. Orange shows the input, mint shows the filtered response. Presets change the dead zone, centre curve and response.
+- Select a starting height (800, 2,100 or 4,500 m above the field) and speed preset in free flight. In landing practice the optional assist compensates for sideways drift while approaching the field.
+- **링 타임어택** offers classic, altitude changes and successive turns. Each has eight rings and two difficulty levels. Bests are also separate for each course. Legacy classic splits still work. With the ghost enabled, a new personal best of up to ten minutes supplies a local, time-matched position marker for the next attempt. If storage is low, the game tries saving the split times alone.
+- **,** goes back about ten simulation seconds, **.** saves one point and **Numpad 0** returns there. These actions are rebindable. Pause also provides buttons. Returning from the pause, review or crash screen lets you inspect the restored state before you resume. Rewinding excludes that attempt from records. A new start clears both the saved point and rewind history.
+- Automatic checkpoints cover up to 45 seconds at one-second intervals with a 24 MiB budget for shared simulator memory blocks. Only the current practice instance can use these buffers. Restoring an earlier point discards the later branch. The manual point keeps its own route and survives a jump to the start.
+
 ## Review and performance
 
 - Select **비행 기록** from pause or the crash screen to examine up to three minutes of flight. Drag the plot or use the keyboard slider. Seven readouts follow the cursor. After passing a ring, expand **링별 통과 기록** for each segment, cumulative time and difference from the previous personal best. Landing completion uses ground speed, so stopping in a crosswind counts. The simulation samples four times a second and retains the final impact. Changing aircraft, restarting or leaving clears the history.
+- Toggle **입체 보기** for an oblique view of the recorded path. Drag on the path or chart, skip five seconds, or play at 0.5×, 1×, 2× or 4×. The restore button displays the exact available practice checkpoint at or before the cursor.
 - **CSV 저장** exports simulation time in seconds, altitude in metres, true airspeed and vertical speed in metres per second, load in g, bank in degrees, throttle input in percent and height above terrain in metres. The graph uses your display units. The history stays in memory until you export it.
 - **설정 → 그래픽·환경 → 자동 해상도 조절** is optional. Select 30, 45 or 60 FPS. After two slow samples it lowers 3D rendering scale in 10 percentage point steps to a 60% floor. After five fast samples it restores scale in 5 point steps. This leaves the HUD, quality preset and simulation rate intact. The FPS display is available separately.
 
@@ -28,3 +37,6 @@ git restore web/flight.wasm
 ```
 
 Run `node tests/pilot-practice.mjs`, `node tests/maneuver-stick.mjs`, `node tests/pilot-response.mjs` and `node tests/pilot-instructor.mjs`. The practice suite covers both maps, all 17 aircraft, 132 start combinations, 30 takeoffs, two complete ring runs, stops in crosswinds and gusts, level and approach checks in calm air, record isolation, swept gate crossings, landing boundaries, key aliases and controller disconnects. Level tests measure final drift after 40 simulation seconds. These deterministic cases do not measure hardware frame rate. The desktop and mobile browser suite is included in `tests/pilot-instructor-browser.py`.
+
+
+Run `node tests/practice-replay.mjs` for rewind and replay coverage. Add `--extended` for all 17 aircraft on both maps, both wind settings on approach, all six course variations per map, and nine free-flight starts per aircraft. The course tests use a scripted pilot in calm weather and compare the recorded path against the last gate. Approach measurements end when the aid releases at 55 m above the field.

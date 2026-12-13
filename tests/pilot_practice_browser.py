@@ -17,6 +17,8 @@ def check_school(browser, base, out):
         assert page.locator("body").evaluate("b=>b.classList.contains('apex-lite')") == lite
         assert page.locator("#practice-dialog").evaluate("d=>d.scrollWidth<=d.clientWidth+1")
         page.locator("[data-course=slalom]").click()
+        assert page.locator("#practice-track option").count()==3
+        assert page.locator("#practice-ghost").is_checked()
         page.screenshot(path=str(out/f"school-{'lite' if lite else '3d'}.png"))
         page.locator("#practice-fly").click()
         page.wait_for_selector(".practice-active #practice-strip")
@@ -35,6 +37,11 @@ def check_school(browser, base, out):
                     return boxes.every((a,i)=>a.width>=40 && boxes.slice(i+1).every(b=>a.right<=b.left || b.right<=a.left || a.top>=b.bottom || b.top>=a.bottom))
                 }"""), width
             page.wait_for_function("document.getElementById('practice-tag').textContent.includes('2 / 8')")
+        page.keyboard.press("F3")
+        page.wait_for_selector("#pilot-fine-indicator")
+        assert "35%" in page.locator("#pilot-fine-indicator").inner_text()
+        page.keyboard.press("F3")
+        assert not page.locator("#pilot-fine-indicator").is_visible()
         page.keyboard.down("a")
         page.wait_for_selector('#level-flight[aria-pressed="false"]')
         page.keyboard.up("a")
@@ -42,6 +49,10 @@ def check_school(browser, base, out):
         page.wait_for_selector('#level-flight[aria-pressed="true"]')
         page.keyboard.press("p")
         page.wait_for_selector("#practice-stats")
+        page.locator("#practice-pin").click()
+        load=page.locator("#paused [data-time-load]")
+        assert load.is_enabled()
+        pin_time=load.inner_text().split()[-1]
         page.locator("#paused [data-flight-review]").click()
         page.wait_for_selector("#review-dialog[open]")
         page.locator("#review-metric").select_option("3")
@@ -52,6 +63,13 @@ def check_school(browser, base, out):
         assert page.locator("#review-chart").evaluate("c=>c.width>180 && c.height>80")
         assert page.locator("#review-dialog").evaluate("d=>d.scrollWidth<=d.clientWidth+1")
         assert page.locator("#review-max").inner_text().endswith(" G")
+        assert page.locator("#review-track").evaluate("c=>c.width>180 && c.height>80")
+        page.locator("#review-view").click()
+        assert page.locator("#review-view").get_attribute("aria-pressed")=="true"
+        page.locator("#review-play").click()
+        page.wait_for_function("Number(document.querySelector('#review-seek').value)>0")
+        page.locator("#review-before").click()
+        assert page.locator("#review-play").get_attribute("aria-pressed")=="false"
         page.screenshot(path=str(out/f"review-{'lite' if lite else '3d'}.png"))
         if lite:
             page.locator("#review-splits summary").click()
@@ -61,6 +79,17 @@ def check_school(browser, base, out):
             page.locator("#review-export").click()
         rows=dl.value.path().read_text().splitlines()
         assert len(rows)>=5 and rows[0].startswith("time_s,altitude_m") and len(rows[1].split(","))==8
+        page.locator("#review-seek").focus()
+        page.keyboard.press("Home")
+        page.locator("#review-restore").click()
+        page.wait_for_selector("#paused")
+        assert "0:00.00" in page.locator("#paused h2").inner_text()
+        assert "기록에서 제외" in page.locator("#practice-time-note").inner_text()
+        load.click()
+        assert pin_time in page.locator("#paused h2").inner_text()
+        page.locator("#paused [data-flight-review]").click()
+        assert page.locator("#review-start").inner_text()=="0:00.00"
+        assert page.locator("#review-end").inner_text()==pin_time
         page.locator("#review-dialog [data-close]").click()
         assert page.locator("#paused").is_visible()
         page.locator("#practice-slow").click()

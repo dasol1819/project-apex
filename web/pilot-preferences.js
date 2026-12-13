@@ -3,7 +3,7 @@ const number=(v,d,lo=0,hi=1)=>Number.isFinite(v)?clamp(v,lo,hi):d;
 const key='apex.pilot.v1';
 export function preferences(value={}){
  const v=value||{};
- return {sensitivity:number(v.sensitivity,.7,.3),volume:number(v.volume,.35),humidity:number(v.humidity,.65,.2,.95),
+ return {precision:Math.round(number(v.precision,35,20,70)),sensitivity:number(v.sensitivity,.7,.3),volume:number(v.volume,.35),humidity:number(v.humidity,.65,.2,.95),
   adaptive:['30','45','60'].includes(v.adaptive)?v.adaptive:'0',showFps:v.showFps===true,
   muted:v.muted===true, invertMouse:v.invertMouse===true,invertStick:v.invertStick===true,
   keys:v.keys==='turn'?'turn':'roll',pointer:v.pointer==='drag'?'drag':'capture',

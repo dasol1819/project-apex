@@ -152,3 +152,68 @@ body:not(.practice-active) #level-flight{display:none}
 #review-splits tr{border-top:1px solid #8fe9fd16}
 #review-splits :is(td,th):first-child{text-align:left}
 #review-splits .ahead{color:#90f5dc}#review-splits .behind{color:#ffd087}
+
+/* Practice controls stay on the same screen as resume, even on a phone. */
+.time-tools[hidden],#review-restore[hidden]{display:none!important}
+.time-tools{margin:10px 0 12px}
+.time-buttons,#review-transport{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap}
+.time-buttons button,#review-transport button,#review-rate,#review-view{
+ min-height:44px;padding:8px 12px;color:#deeff8;background:#203647;
+ border:1px solid #89b2c351;border-radius:5px;font:500 14px system-ui;white-space:nowrap
+}
+.time-buttons button{flex:1 1 auto;padding:7px}
+.time-buttons button:first-child,#review-transport #review-play{background:#255456;color:#ccfff4}
+.time-buttons button:disabled,#review-transport button:disabled{opacity:.48;cursor:default}
+.time-buttons button:not(:disabled):hover,#review-transport button:not(:disabled):hover,#review-view:hover{border-color:#8bdedb}
+#practice-time-note{color:#99b5c7;font-size:12px;margin-top:8px;line-height:1.6;word-break:keep-all}
+.practice-active .pause-card{width:min(460px,100%);overscroll-behavior:contain}
+#review-dialog{width:min(940px,calc(100vw - 24px));overscroll-behavior:contain}
+#review-dialog .dialog-head{position:sticky;top:0;z-index:2;background:#101e2afc}
+#review-visuals{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;margin:12px 0}
+#review-chart,#review-track{position:static;width:100%;height:clamp(158px,27vh,270px);margin:0;touch-action:none;cursor:crosshair;border-radius:6px;display:block}
+#review-track{background:radial-gradient(ellipse at 65% 70%,#143749,#0a1b28)}
+.route-box{position:relative;min-width:0}
+#review-view{position:absolute;bottom:8px;right:8px;font-size:12px;min-height:36px;background:#0e2231de}
+#review-seek{margin:6px 0 3px}
+#review-transport{padding-bottom:12px;border-bottom:1px solid #48667c6b;align-items:stretch}
+#review-transport #review-play{min-width:64px}
+#review-rate{padding:6px 29px 6px 10px}
+#review-transport #review-restore{margin-left:auto;color:#ffe3ad;border-color:#f2c3855e}
+#review-values span{font-size:14px}
+@media(max-width:640px){
+ #review-visuals{grid-template-columns:minmax(0,1fr);gap:8px}
+ #review-chart,#review-track{height:clamp(124px,19vh,176px)}
+ #review-values{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #review-transport button,#review-rate{flex:1;padding-left:7px;padding-right:7px}
+ #review-transport #review-restore{flex:1 1 100%}
+ #review-transport #review-play{min-width:56px}
+ #review-rate{padding-right:22px}
+ .time-buttons button{font-size:13px}
+}
+@media(max-height:480px){
+ #review-dialog .dialog-head{position:static;padding:10px 16px}
+ .review-body{padding:12px}
+}
+
+#ghost-row{display:flex;align-items:center;gap:10px;margin-top:14px;color:#e1c4ef;font-size:14px;line-height:1.5}
+#ghost-row input{width:19px;height:19px;accent-color:#c692dc}
+#practice-form .practice-fields label:has(#practice-difficulty){grid-column:auto}
+#stick-lab{margin:12px 0;border:1px solid #52718380;background:#0c1d29;border-radius:6px}
+#stick-lab summary{padding:14px;font-weight:600;color:#a4eee8;cursor:pointer;font-size:15px}
+.stick-trial{display:grid;grid-template-columns:minmax(130px,180px) 1fr;gap:18px;align-items:center;padding:0 14px}
+.stick-trial canvas{display:block;position:static;touch-action:none;cursor:crosshair;width:100%;height:auto;aspect-ratio:1}
+.stick-trial strong{font-size:15px}
+.axis-test{display:grid;grid-template-columns:repeat(3,1fr);text-align:right;font-size:14px;font-variant-numeric:tabular-nums;gap:6px;margin:14px 0;color:#a3b9c9}
+.axis-test :nth-child(3n+1){text-align:left}
+.axis-test b{color:#f2cb8b}.axis-test b:nth-last-child(-n+2){color:#88eee5}
+#stick-lab p{padding:10px 14px;margin:0;color:#aec8d7;font-size:14px;line-height:1.65}
+#pilot-fine-indicator{position:absolute;bottom:calc(75px + var(--safe-bottom));left:calc(50% + 142px);font:600 13px system-ui;background:#122934dc;color:#bdfbf2;padding:5px 10px;border-radius:4px;pointer-events:none}
+#pilot-fine-indicator[hidden],.no-hud #pilot-fine-indicator{display:none}
+.compact-flight #pilot-fine-indicator{top:calc(54px + var(--safe-top));left:50%;transform:translateX(-50%);bottom:auto}
+@media(max-width:550px){
+ .stick-trial{grid-template-columns:minmax(0,1fr);gap:4px}
+ .stick-trial canvas{width:156px;justify-self:center}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .compact-flight #pilot-fine-indicator{top:auto;bottom:calc(10px + var(--safe-bottom))}
+}

@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {courses,flightPlan,getBest,formatTime} from './practice-core.js';
+import {courses,flightPlan,getBest,formatTime} from './practice-core.js?v=replay2';
 import {AIRCRAFT} from './aircraft-catalog.js';
 import {basesForMap} from './map-data.js';
 import {distanceValue,speedValue,altitudeValue,verticalValue} from './display-units.js';
@@ -14,10 +14,11 @@ const twoPi=Math.PI*2;
 export function installPractice({storage,defaults,launch,isLite,units}){
  const dialog=$('practice-dialog'),types=$('practice-type'),region=$('practice-map'),wind=$('practice-weather'),difficulty=$('practice-difficulty');
  for(const a of AIRCRAFT)types.add(new Option(a.name+' · '+a.nickname,a.id));
+ const height=$('practice-height'),pace=$('practice-pace'),track=$('practice-track'),ghost=$('practice-ghost');
  let course='free',pending=false,previous;
  try{previous=JSON.parse(storage?.getItem('apex.school.v1'));}catch{}
  function setup(){
-  return {type:+types.value,map:region.value,weather:+wind.value,assist:$('practice-assist').value==='on',base:basesForMap(region.value)[0],difficulty:difficulty.value,course};
+  return {type:+types.value,map:region.value,weather:+wind.value,assist:$('practice-assist').value==='on',base:basesForMap(region.value)[0],difficulty:difficulty.value,track:track.value,height:+height.value,pace:pace.value,ghost:ghost.checked,course};
  }
  function preview(){
   const bomber=AIRCRAFT[+types.value].bomber;
@@ -29,12 +30,15 @@ export function installPractice({storage,defaults,launch,isLite,units}){
   $('practice-limit').hidden=!bomber;
   $('practice-assist-row').hidden=course!=='landing';
   const s=setup(),p=flightPlan(s),timed=course==='slalom',best=timed&&getBest(storage,s),u=units();
-  $('practice-difficulty-row').hidden=!timed;
+  $('practice-difficulty-row').hidden=$('practice-track-row').hidden=$('ghost-row').hidden=!timed;
+  $('practice-height-row').hidden=$('practice-pace-row').hidden=course!=='free';
+  for(const o of height.options)o.textContent=altitude(+o.value,u);
+  for(const o of pace.options)o.textContent=speed(flightPlan({...s,course:'free',pace:o.value}).speed,u)+' TAS';
   $('course-title').textContent=courses[course][0];
   $('course-copy').textContent=courses[course][1];
   $('course-where').textContent=region.value==='ocean'?'BLUE WATER':'STALINGRAD';
   $('course-marker').textContent=p.ground?'RWY 36':altitude(p.y,u)+'  /  '+speed(p.speed,u)+' TAS';
-  $('course-best').textContent=timed?(best?'개인 최고  '+formatTime(best.time):'이 조건의 첫 기록에 도전하세요.'):'';
+  $('course-best').textContent=timed?(best?'개인 최고  '+formatTime(best.time)+(best.trace&&ghost.checked?' · 경로 표시 중':''):'이 조건의 첫 기록에 도전하세요.'):'';
   $('practice-renderer').textContent=isLite()?'경량 계기 비행 · 3D 모드는 WebGL 2 필요':'3D 비행 · '+AIRCRAFT[s.type].name;
   drawPlan($('course-plot'),s,p);
  }
@@ -46,18 +50,20 @@ export function installPractice({storage,defaults,launch,isLite,units}){
   select(region,d.explicitMap??previous?.map,d.map);
   select(wind,previous?.weather,d.weather);
   select(difficulty,previous?.difficulty,'normal');
+  select(track,previous?.track,'classic');select(height,previous?.height,2100);select(pace,previous?.pace,'normal');
+  ghost.checked=previous?.ghost!==false;
   $('practice-assist').value=previous?.assist===false?'off':'on';
   course=Object.hasOwn(courses,previous?.course)?previous.course:'free';
   preview();dialog.showModal();
   dialog.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
  }
  for(const b of dialog.querySelectorAll('[data-course]'))b.onclick=()=>{course=b.dataset.course;preview();};
- for(const field of [types,region,wind,difficulty])field.onchange=preview;
+ for(const field of [types,region,wind,difficulty,height,pace,track,ghost])field.onchange=preview;
  $('practice-form').onsubmit=async event=>{
   event.preventDefault();if(pending)return;
   pending=true;const s=setup();$('practice-fly').disabled=true;
   try{
-   previous={course:s.course,assist:s.assist,type:s.type,map:s.map,weather:s.weather,difficulty:s.difficulty};
+   previous={course:s.course,assist:s.assist,type:s.type,map:s.map,weather:s.weather,difficulty:s.difficulty,height:s.height,pace:s.pace,track:s.track,ghost:s.ghost};
    try{storage?.setItem('apex.school.v1',JSON.stringify(previous));}catch{}
    dialog.close();await launch(s);
   }finally{pending=false;$('practice-fly').disabled=false;}
@@ -136,6 +142,13 @@ export function practiceUI(run,s,units,paused){
 }
 export function practiceMap(c,run,mx,mz){
  const route=run.plan.route;if(!route.length)return;
+ const ghost=run.ghost;
+ if(ghost){
+  const path=run.reference.trace;
+  c.save();c.strokeStyle='#f1bafa99';c.lineWidth=1;c.beginPath();
+  for(let n=0;n<path.length;n+=3)c.lineTo(mx(path[n]),mz(path[n+2]));
+  c.stroke();c.fillStyle='#f6b7ff';c.beginPath();c.arc(mx(ghost[0]),mz(ghost[2]),3.5,0,twoPi);c.fill();c.restore();
+ }
  c.save();c.strokeStyle='#99e8fa99';c.lineWidth=1.2;c.beginPath();c.moveTo(mx(run.plan.x),mz(run.plan.z));
  for(const g of route)c.lineTo(mx(g.x),mz(g.z));c.stroke();
  for(const [i,g] of route.entries()){
@@ -165,6 +178,18 @@ export function drawCourse(c,run,camera,w,h){
  };
  if(!landing){
   drawRing(run.plan.route[run.splits.length+1],false);drawRing(current,true);
+ }
+ const rival=run.ghost;
+ if(rival){
+  point.fromArray(rival).project(camera);
+  if(point.z>0&&point.z<1&&Math.abs(point.x)<.94&&Math.abs(point.y)<.85){
+   const x=w*(1+point.x)/2,y=h*(1-point.y)/2;
+   c.save();c.translate(x,y);c.beginPath();
+   for(const p of [[0,-9],[7,0],[0,9],[-7,0]])c.lineTo(...p);
+   c.closePath();c.lineWidth=4;c.strokeStyle='#18132c';c.stroke();
+   c.lineWidth=2;c.strokeStyle='#ffb5ff';c.stroke();
+   c.font='bold 13px system-ui';c.fillStyle='#ffb5ff';c.strokeStyle='#151c32';c.lineWidth=3;c.strokeText('PB',12,4);c.fillText('PB',12,4);c.restore();
+  }
  }
  local.set(current.x,current.y,current.z).applyMatrix4(camera.matrixWorldInverse);
  point.copy(local).applyMatrix4(camera.projectionMatrix);
