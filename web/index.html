@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="aircraft-tree-immersive.css?v=2">
 <link rel="stylesheet" href="academy.css">
 <link rel="stylesheet" href="aircraft-inspector.css?v=3">
+<link rel="stylesheet" href="practice.css?v=1">
 </head>
 <body class="preflight">
 <div class="icon-definitions" aria-hidden="true">
@@ -199,7 +200,7 @@
 </div>
  <section class="mission-entry" aria-label="보유 재화">
 <div data-wallet-mount></div><p data-wallet-note class="wallet-note">게스트 잔액 · 이 기기에 저장</p>
-<p class="battle-income-note">시작에서 미션 또는 전투를 선택하세요.</p>
+<p class="battle-income-note">시작에서 미션, 전투 또는 비행 연습을 선택하세요.</p>
 </section>
  <div class="hangar-tools">
 
@@ -261,6 +262,7 @@
 </use>
 </svg>
 </button>
+<button type="button" class="practice-open" id="practice-quick" data-open-practice disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plane"></use></svg><span>비행 연습</span><small>FREE FLIGHT</small></button>
 <button class="map-open-button" data-open-maps="">전장 선택 <span>BLUE WATER / STALINGRAD 1942</span></button>
 <div class="aircraft-entry-actions"><button id="aircraft-tree-open" class="tree-open" data-open-aircraft-tree disabled aria-label="기체 트리 · 미국과 러시아에서 기체 선택"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plane"></use></svg><span>기체 트리</span><small>미국 · 러시아</small></button><button id="hangar-open" class="hangar-open" disabled="" aria-label="격납고 · 기체 외형과 특성 보기"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plane"></use></svg><span>격납고</span><small>기체 외형 · 특성</small></button></div>
 </div>
@@ -273,7 +275,7 @@
  </header>
  <div class="play-content">
   <p class="play-intro">오늘의 출격을 선택하세요.</p>
-  <div class="play-options" role="group" aria-label="미션 또는 전투 선택">
+  <div class="play-options" role="group" aria-label="미션, 전투 또는 비행 연습 선택">
    <button id="play-missions" type="button" class="play-option play-option-missions" data-open-missions aria-labelledby="play-missions-title" aria-describedby="play-missions-description">
     <span class="play-option-top"><span>01 / MISSIONS</span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-map"></use></svg></span>
     <strong id="play-missions-title">미션</strong>
@@ -287,6 +289,13 @@
     <span id="play-battle-description" class="play-option-description">기체와 전장을 고르고 출격하세요.<br>편대와 함께 제공권을 장악하세요.</span>
     <span class="play-option-tags"><span>기체·무장</span><span>출발 위치</span><span>편대 설정</span></span>
     <span class="play-option-footer">전투 출격 준비<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"></use></svg></span>
+   </button>
+   <button id="play-practice" type="button" data-open-practice disabled class="play-option play-option-practice">
+    <span class="play-option-top"><span>03 / FREE FLIGHT</span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plane"></use></svg></span>
+    <strong>비행 연습</strong>
+    <span class="play-option-description">원하는 기체로 곧바로 비행하세요.<br>이착륙부터 링 타임어택까지.</span>
+    <span class="play-option-tags"><span>단독 비행</span><span>개인 기록</span></span>
+    <span class="play-option-footer">연습 설정</span>
    </button>
   </div>
  </div>
@@ -563,6 +572,9 @@
 <span>드래그하여 기체 관찰 · 휠로 확대</span>
 </div>
  <section class="flight-ui">
+<output id="flight-fps" hidden></output>
+<div id="practice-strip" hidden><span id="practice-tag"></span><strong id="practice-main"></strong><span id="practice-note"></span></div>
+<button class="flight-button" id="level-flight" type="button" title="현재 방향으로 수평 비행">수평 복귀 <kbd>0</kbd></button>
   <div class="viewbar">
 <button id="camera-toggle" class="flight-button" aria-controls="camera-views" aria-expanded="false" aria-label="카메라 시점 선택">
 <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -670,7 +682,7 @@
 <span id="control-hint">
 <kbd>↓ ↑</kbd> 피치 <kbd>A D</kbd> 롤 <kbd>Q E</kbd> 러더 <kbd>W S</kbd> 추력</span>
 <span class="keyboard-hint">
-<kbd>M</kbd> 무장 <i>·</i> <kbd>SPACE</kbd> 발사 <i>·</i> <kbd>SHIFT</kbd> 휠 브레이크 <i>·</i> <kbd>R</kbd> 재시작</span>
+<kbd>M</kbd> 무장 <i>·</i> <kbd>SPACE</kbd> 발사 <i>·</i> <kbd>SHIFT</kbd> 휠 브레이크 <i>·</i> <kbd>R</kbd> 두 번 재시작</span>
 </div>
   <section id="flight-controls-panel" hidden="" aria-label="비행 제어">
    <div class="telemetry-title">비행 제어 <button id="flight-controls-close" aria-label="비행 제어 닫기">×</button>
@@ -684,7 +696,9 @@
 </button>
 <button data-flight-action="fbw" aria-pressed="true">비행 보조 <b>ON</b>
 </button>
-    <button id="flight-data" aria-controls="telemetry">비행 데이터</button>
+    <button id="panel-level" type="button">수평 복귀</button>
+<button id="panel-center" type="button">기수로 복귀</button>
+<button id="flight-data" aria-controls="telemetry">비행 데이터</button>
 <button id="flight-damage" aria-controls="damage-panel">기체 상태</button>
    <button id="inspect-toggle" aria-pressed="false">
 <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -952,6 +966,7 @@
 <span class="section-kicker">FLIGHT PAUSED</span>
 <h2>일시정지</h2>
 <p>준비되면 비행을 계속하세요.</p>
+<div id="practice-stats" hidden></div>
 <button id="resume" class="primary">
 <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
 <use href="#i-play">
@@ -960,6 +975,9 @@
 <span>비행 계속</span>
 </button>
 <div class="pause-options">
+<button type="button" data-flight-review>비행 기록</button>
+<button id="practice-edit" hidden>연습 변경</button>
+<button id="practice-slow" hidden aria-pressed="false">속도 1×</button>
 <button id="pause-inspect" class="in-game-inspect">기체 자세히 보기</button>
 <button data-open-dialog="settings-dialog">
 <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -1066,7 +1084,9 @@
 </svg>
 <span>다시 출격</span>
 </button>
+<button class="secondary" type="button" data-flight-review>비행 기록</button>
 <button id="watch-wreckage" class="secondary">잔해 관찰</button>
+<button id="crash-practice-edit" class="text-button" hidden>연습 변경</button>
 <button id="menu-crash" class="text-button">격납고로</button>
 </div>
 </section>
@@ -1104,30 +1124,30 @@
 <b>01</b>
 <span>
 <strong>작전 해역 선택</strong>
-<p>격납고에서 기체와 무장을 고른 뒤 출격 준비를 누릅니다. 바다 통합 전장에서 출발 위치와 편대를 선택합니다.</p>
+<p>홈에서 비행 연습을 선택하면 곧바로 조종할 수 있습니다. 경기와 미션은 시작에서 선택하세요.</p>
 </span>
 </div>
 <div>
 <b>02</b>
 <span>
 <strong>출발 위치·편대 설정</strong>
-<p>지도 또는 목록에서 출발 위치를 고르고, 전투·편대 탭에서 모드와 AI 대수를 설정합니다.</p>
+<p>전장과 기체를 고르면 출발 위치가 정해집니다. 전투·편대 탭에서 기체 수와 난이도를 조절하세요.</p>
 </span>
 </div>
 <div>
 <b>03</b>
 <span>
 <strong>출격</strong>
-<p>PC에서는 게임 화면을 클릭해 마우스를 고정하고 움직여 방향을 조준합니다. Esc는 마우스 해제와 일시정지, P나 계속 버튼은 재개입니다. 터치는 화면 드래그로 조준합니다. 키보드와 스틱은 입력하는 동안만 피치·롤을 직접 조종합니다. 스틱을 움직인 크기만큼 반응하며, 입력을 놓으면 현재 기수 방향에서 조준 보조가 이어집니다. 따로 전환할 필요가 없습니다.</p>
+<p>PC에서는 화면을 클릭해 마우스를 고정하거나 설정에서 드래그 조종을 선택하세요. 우클릭으로 둘러보고, 0을 누르면 고도 유지를 시작하거나 해제합니다. Esc는 마우스 해제와 일시정지, P나 계속 버튼은 재개입니다. 터치는 화면 드래그로 조준합니다. 보조 조종에서 스틱을 좌우로 움직이면 경사를 유지하며 선회하고, 상하로 움직이면 기수를 조절합니다. 키보드는 입력하는 동안 해당 축을 직접 조종합니다. 직접 조종 모드는 스틱으로 피치와 롤을 조종합니다.</p>
 </span>
 </div>
 </div>
 </section>
-<section id="guide-controls" data-guide-panel="controls" role="tabpanel" hidden=""><div class="shortcut-toolbar"><input id="pc-key-search" type="search" placeholder="기능 또는 키 검색" aria-label="단축키 검색"><button id="pc-keys-reset">기본 키 복원</button></div><p id="pc-key-note">키 버튼을 눌러 변경 · 조합 키는 Shift 사용 · 브라우저 기본 Ctrl/Alt 키는 유지됩니다.</p><div id="pc-shortcut-list" class="shortcut-list"></div><details class="legacy-control-guide"><summary>마우스 · 터치 · 게임패드 조작</summary>
+<section id="guide-controls" data-guide-panel="controls" role="tabpanel" hidden=""><p class="pilot-help">게임패드 · 왼쪽 스틱으로 기수와 선회를 조절하고, 오른쪽 스틱 좌우로 방향타를 조작하세요. RT / LT는 추력, A는 착륙장치, B는 에어브레이크, X는 휠 브레이크입니다. 방향 패드 위는 수평 복귀, 아래는 시점 전환, 좌우는 확대와 축소입니다. 시작 버튼으로 일시정지하거나 계속할 수 있습니다.</p><div class="shortcut-toolbar"><input id="pc-key-search" type="search" placeholder="기능 또는 키 검색" aria-label="단축키 검색"><button id="pc-keys-reset">기본 키 복원</button></div><p id="pc-key-note">키 버튼을 눌러 변경 · 조합 키는 Shift 사용 · 브라우저 기본 Ctrl/Alt 키는 유지됩니다.</p><div id="pc-shortcut-list" class="shortcut-list"></div><details class="legacy-control-guide"><summary>마우스 · 터치 · 게임패드 조작</summary>
 <div class="keygrid">
-<span>직접 피치 / 롤 조종</span>
+<span>기수 · 선회 조종</span>
 <span>키보드 / 화면 스틱 / 게임패드 왼쪽 스틱</span><span>방향 조준</span><span>마우스 이동 / 화면 드래그 · Home 복귀</span>
-<span>방향 조준 / 직접 조종</span>
+<span>보조 조종 / 직접 조종</span>
 <span>
 <kbd>V</kbd> / 설정</span>
 <span>기수 올리기 / 내리기</span>
@@ -1265,6 +1285,56 @@
 </a>
 </div>
 </dialog>
+ <dialog id="review-dialog" aria-labelledby="review-title">
+ <header class="dialog-head"><div><span id="review-aircraft" class="section-kicker"></span><h2 id="review-title">비행 기록</h2></div>
+ <button data-close="review-dialog" class="back-button">닫기</button></header>
+ <div class="review-body">
+  <div class="review-row"><select id="review-metric" aria-label="그래프 항목"></select><span>최저 <b id="review-min"></b></span><span>최고 <b id="review-max"></b></span></div>
+  <canvas id="review-chart" aria-label="비행 기록 그래프"></canvas>
+  <div class="review-row"><span id="review-start"></span><strong id="review-time"></strong><span id="review-end"></span></div>
+  <input type="range" id="review-seek" aria-label="기록 시점" min="0" step="1" max="0">
+  <div id="review-values"></div>
+  <details id="review-splits" hidden>
+   <summary>링별 통과 기록</summary>
+   <table><thead><tr><th>링</th><th>구간</th><th>누적</th><th>이전 최고 대비</th></tr></thead><tbody id="review-laps"></tbody></table>
+  </details>
+  <div class="review-row"><span>그래프를 드래그해 시점별 계기 값을 확인하세요.</span><button type="button" id="review-export" class="secondary">CSV 저장</button></div>
+ </div>
+</dialog>
+ <dialog id="practice-dialog" aria-labelledby="practice-title">
+ <form id="practice-form">
+  <header class="dialog-head">
+   <div><span class="section-kicker">APEX / FLIGHT SCHOOL</span><h2 id="practice-title">비행 연습</h2></div>
+   <button type="button" id="practice-close" aria-label="연습 설정 닫기"><svg class="ui-icon" viewBox="0 0 24 24"><use href="#i-close"></use></svg></button>
+  </header>
+  <div class="practice-body">
+   <div>
+    <div role="group" id="course-grid" aria-label="연습 종류">
+     <button type="button" data-course="free" aria-pressed="true">자유 비행</button>
+     <button type="button" data-course="runway" aria-pressed="false">활주로 이륙</button>
+     <button type="button" data-course="landing" aria-pressed="false">착륙 연습</button>
+     <button type="button" data-course="slalom" aria-pressed="false">링 타임어택</button>
+    </div>
+    <div class="practice-fields">
+     <label>기체<select id="practice-type"></select></label>
+     <label>비행 지역<select id="practice-map"><option value="ocean">블루워터 해역</option><option value="stalingrad">스탈린그라드</option></select></label>
+     <label>바람<select id="practice-weather"><option value="0">잔잔함</option><option value="1">횡풍</option><option value="2">돌풍</option></select></label>
+     <label id="practice-assist-row" hidden>착륙 진입 보조<select id="practice-assist"><option value="on">사용 · 직접 조종하면 해제</option><option value="off">사용 안 함</option></select></label>
+     <label id="practice-difficulty-row" hidden>코스<select id="practice-difficulty"><option value="normal">기본</option><option value="hard">정밀</option></select></label>
+    </div>
+    <p id="practice-limit" hidden>이 기체는 공중에서 출발합니다.</p>
+   </div>
+   <section id="course-card" aria-label="코스 미리보기">
+    <div class="course-kicker"><span id="course-where"></span><span id="course-marker"></span></div>
+    <canvas id="course-plot" width="660" height="248" aria-hidden="true"></canvas>
+    <h3 id="course-title"></h3>
+    <p id="course-copy"></p><p id="course-best"></p>
+   </section>
+  </div>
+  <footer><div><div id="practice-renderer"></div><small>단독 비행 · 계정 보상 없음</small></div>
+  <button type="submit" class="primary" id="practice-fly">비행 시작</button></footer>
+ </form>
+</dialog>
  <dialog id="settings-dialog">
 <div class="dialog-head">
 <button data-close="settings-dialog" class="back-button" aria-label="설정 닫기">
@@ -1316,11 +1386,11 @@
 <label class="setting-row">
 <span class="setting-copy">
 <b>조작 방식</b>
-<small>방향 조준 또는 직접 조종 · V로 전환</small>
+<small>보조 조종 또는 직접 조종 · V로 전환</small>
 </span>
 <span class="setting-control">
 <select id="control-mode">
-<option value="aim">방향 조준 · 마우스 / 터치</option>
+<option value="aim">보조 조종 · 마우스 / 스틱</option>
 <option value="manual">직접 조종 · 키보드 / 스틱</option>
 </select>
 </span>
@@ -1337,11 +1407,19 @@
 </span>
 </span>
 </label>
+<label class="setting-row"><span class="setting-copy"><b>키보드 좌우 조종</b><small>보조 조종에서 좌우 키를 길게 누를 때의 동작</small></span><span class="setting-control"><select id="pilot-keys"><option value="roll">직접 롤</option><option value="turn">선회 보조</option></select></span></label>
+<label class="setting-row"><span class="setting-copy"><b>마우스 입력</b><small>마우스 고정이 차단되면 드래그로 전환합니다.</small></span><span class="setting-control"><select id="pilot-pointer"><option value="capture">클릭하여 고정</option><option value="drag">왼쪽 드래그</option></select></span></label>
+<label class="setting-row"><span class="setting-copy"><b>마우스 상하 방향</b><small>화면 드래그에도 적용합니다.</small></span><span class="setting-control"><select id="pilot-invertMouse"><option value="off">기본</option><option value="on">반전</option></select></span></label>
+<label class="setting-row"><span class="setting-copy"><b>스틱 상하 방향</b><small>터치와 게임패드에 적용합니다.</small></span><span class="setting-control"><select id="pilot-invertStick"><option value="off">기본</option><option value="on">반전</option></select></span></label>
+<label class="setting-row"><span class="setting-copy"><b>추력 변경 속도</b><small>키보드와 게임패드 트리거의 반응 속도</small></span><span class="setting-control"><span class="range-field"><input type="range" id="pilot-rate" min="50" max="200" step="5"><output id="pilot-rate-out"></output></span></span></label>
+<label class="setting-row"><span class="setting-copy"><b>게임패드</b><small>왼쪽 스틱으로 조종하고 오른쪽 스틱으로 방향타를 움직입니다.</small></span><span class="setting-control"><select id="pilot-pad"><option value="on">사용</option><option value="off">사용 안 함</option></select></span></label>
+<label class="setting-row"><span class="setting-copy"><b>터치 스틱 위치</b><small>오른쪽으로 옮기면 반대편 버튼도 함께 이동합니다.</small></span><span class="setting-control"><select id="pilot-hand"><option value="left">왼손</option><option value="right">오른손</option></select></span></label>
+<label class="setting-row"><span class="setting-copy"><b>터치 스틱 크기</b><small>터치 화면에서만 표시됩니다.</small></span><span class="setting-control"><span class="range-field"><input type="range" id="pilot-stickSize" min="85" max="145" step="5"><output id="pilot-stickSize-out"></output></span></span></label>
 <label class="setting-row"><span class="setting-copy"><b>스틱 중앙 데드존</b><small>중앙에서 생기는 작은 흔들림 무시</small></span><span class="setting-control range-field"><input type="range" id="stick-deadzone" min="0" max="30" value="8"><output id="stick-deadzone-out">8%</output></span></label>
 <label class="setting-row"><span class="setting-copy"><b>스틱 중앙 정밀도</b><small>높일수록 중앙은 부드럽게 · 최대 조종량 유지</small></span><span class="setting-control range-field"><input type="range" id="stick-curve" min="10" max="30" value="15"><output id="stick-curve-out">1.5</output></span></label>
 <label class="setting-row"><span class="setting-copy"><b>스틱 응답</b><small>100%는 즉시 반응 · 낮추면 입력과 복귀가 부드러워집니다</small></span><span class="setting-control range-field"><input type="range" id="stick-response" min="10" max="100" value="100"><output id="stick-response-out">100%</output></span></label>
 <label class="setting-row"><span class="setting-copy"><b>수동 입력을 놓았을 때</b><small>입력 중 조준점을 옮기면 새 조준점을 유지합니다</small></span><span class="setting-control"><select id="aim-handoff"><option value="heading">현재 기수 방향에서 이어가기</option><option value="target">기존 조준점으로 돌아가기</option></select></span></label>
-<div class="setting-explanation">PC는 화면 클릭으로 마우스를 고정한 뒤 이동으로 방향을 지정합니다. Esc로 해제·일시정지합니다. 터치는 화면 드래그로 조준합니다. 키보드·터치 스틱·게임패드는 입력한 축만 직접 조종하고 나머지 축에는 조준 보조가 이어집니다. 키보드의 반대 방향 키를 함께 누르면 해당 입력이 상쇄됩니다. FBW를 끄면 수동 조종을 사용합니다.</div>
+<div class="setting-explanation">마우스를 고정해 방향을 지정하거나 왼쪽 드래그를 선택하세요. 추적 시점에서 오른쪽 버튼을 누르는 동안 주변을 보고, 놓으면 원래 시점으로 돌아옵니다. 숫자 0을 누르면 현재 고도와 방향을 유지하도록 보조합니다. 다시 누르거나 조종하면 해제됩니다. 진행 중인 경기와 미션은 R을 두 번 눌러 재시작합니다. Esc로 해제·일시정지합니다. 터치는 화면 드래그로 조준합니다. 보조 조종의 스틱은 좌우 선회와 기수 조절을 함께 보조합니다. 키보드 조작 중에는 이전 조준점으로 되돌리지 않습니다. 직접 조종 모드는 스틱의 피치·롤 입력을 그대로 사용합니다. 키보드의 반대 방향 키를 함께 누르면 해당 입력이 상쇄됩니다. FBW를 끄면 수동 조종을 사용합니다.</div>
 </section>
 <section id="settings-display" role="tabpanel" data-settings-panel="display" hidden="">
 <h3>화면·단위</h3>
@@ -1414,7 +1492,9 @@
 </fieldset>
 <label class="setting-row">
 <span class="setting-copy">
-<b>HUD 정보량</b>
+<b>성능 표시</b><small>초당 프레임과 현재 해상도 비율을 표시합니다.</small>
+</span><span class="setting-control"><select id="pilot-showFps"><option value="off">숨기기</option><option value="on">표시</option></select></span></label>
+<label class="setting-row"><span class="setting-copy"><b>HUD 정보량</b>
 <small>필수 정보는 항상 표시합니다</small>
 </span>
 <span class="setting-control">
@@ -1440,6 +1520,7 @@
 </section>
 <section id="settings-graphics" role="tabpanel" data-settings-panel="graphics" hidden="">
 <h3>그래픽·환경</h3>
+<label class="setting-row"><span class="setting-copy"><b>자동 해상도 조절</b><small>비행 중 프레임이 부족하면 3D 해상도를 낮추고, 안정되면 원래대로 복원합니다.</small></span><span class="setting-control"><select id="pilot-adaptive"><option value="0">끄기</option><option value="30">30 FPS 목표</option><option value="45">45 FPS 목표</option><option value="60">60 FPS 목표</option></select></span></label>
 <label class="setting-row">
 <span class="setting-copy">
 <b>그래픽 품질</b>
@@ -1503,7 +1584,7 @@
  <div id="toast" role="status" aria-live="polite">
 </div>
  <section id="theatre-tour" hidden aria-label="스탈린그라드 전장 둘러보기"><div><span id="theatre-tour-index">01 / 16</span><h2 id="theatre-tour-name">스탈린그라드</h2><p id="theatre-tour-note">1942년 가을</p></div><div class="theatre-tour-actions"><button id="theatre-tour-prev" aria-label="이전 지점">←</button><button id="theatre-tour-next" aria-label="다음 지점">→</button><button id="theatre-tour-close">출격 준비로 돌아가기</button></div></section>
-<script type="module" src="app.js?v=instructor-response-2-flap-damage-1">
+<script type="module" src="app.js?v=flightdeck-20261213-1">
 </script>
 
 <dialog id="graphics-test-dialog" class="graphics-test-overlay" aria-labelledby="graphics-test-heading"><div class="graphics-test-overlay-card"><p class="section-kicker">PROJECT: APEX / PERFORMANCE TRIAL</p><h2 id="graphics-test-heading">그래픽 성능 측정</h2><p id="graphics-test-stage" role="status" aria-live="polite">시험 편대 준비 중</p><progress id="graphics-test-progress" max="1" value="0" aria-label="그래픽 성능 검사 진행률"></progress><p>실제 렌더링과 비행 물리를 측정하고 있습니다.</p><button id="graphics-test-cancel" class="secondary">검사 취소</button></div></dialog></body>
