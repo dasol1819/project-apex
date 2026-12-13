@@ -1,5 +1,7 @@
+import {readPlan} from './practice-book.js?v=1';
+import {installBook} from './practice-book-view.js?v=1';
 import * as T from './vendor/three.module.js';
-import {courses,flightPlan,getBest,formatTime} from './practice-core.js?v=replay2';
+import {courses,flightPlan,getBest,formatTime} from './practice-core.js?v=book1';
 import {AIRCRAFT} from './aircraft-catalog.js';
 import {basesForMap} from './map-data.js';
 import {distanceValue,speedValue,altitudeValue,verticalValue} from './display-units.js';
@@ -19,6 +21,15 @@ export function installPractice({storage,defaults,launch,isLite,units}){
  try{previous=JSON.parse(storage?.getItem('apex.school.v1'));}catch{}
  function setup(){
   return {type:+types.value,map:region.value,weather:+wind.value,assist:$('practice-assist').value==='on',base:basesForMap(region.value)[0],difficulty:difficulty.value,track:track.value,height:+height.value,pace:pace.value,ghost:ghost.checked,course};
+ }
+ const refreshBook=installBook({storage,units,setup,apply});
+ let shared=readPlan(location.search);
+ function apply(s){
+  course=s.course;types.value=s.type;region.value=s.map;wind.value=s.weather;
+  if(course==='free'){height.value=s.height;pace.value=s.pace;}
+  if(course==='slalom'){track.value=s.track;difficulty.value=s.difficulty;}
+  if(course==='landing')$('practice-assist').value=s.assist?'on':'off';
+  preview();
  }
  function preview(){
   const bomber=AIRCRAFT[+types.value].bomber;
@@ -40,7 +51,7 @@ export function installPractice({storage,defaults,launch,isLite,units}){
   $('course-marker').textContent=p.ground?'RWY 36':altitude(p.y,u)+'  /  '+speed(p.speed,u)+' TAS';
   $('course-best').textContent=timed?(best?'개인 최고  '+formatTime(best.time)+(best.trace&&ghost.checked?' · 경로 표시 중':''):'이 조건의 첫 기록에 도전하세요.'):'';
   $('practice-renderer').textContent=isLite()?'경량 계기 비행 · 3D 모드는 WebGL 2 필요':'3D 비행 · '+AIRCRAFT[s.type].name;
-  drawPlan($('course-plot'),s,p);
+  drawPlan($('course-plot'),s,p);refreshBook();
  }
  function open(){
   if(dialog.open||pending)return;
@@ -54,11 +65,15 @@ export function installPractice({storage,defaults,launch,isLite,units}){
   ghost.checked=previous?.ghost!==false;
   $('practice-assist').value=previous?.assist===false?'off':'on';
   course=Object.hasOwn(courses,previous?.course)?previous.course:'free';
-  preview();dialog.showModal();
+  if(shared){
+   apply(shared);shared=null;
+   $('plan-note').textContent='링크에 저장된 연습 조건을 불러왔어요.';
+  }else preview();
+  dialog.showModal();dialog.scrollTop=0;
   dialog.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
  }
  for(const b of dialog.querySelectorAll('[data-course]'))b.onclick=()=>{course=b.dataset.course;preview();};
- for(const field of [types,region,wind,difficulty,height,pace,track,ghost])field.onchange=preview;
+ for(const field of [types,region,wind,difficulty,height,pace,track,ghost,$('practice-assist')])field.onchange=preview;
  $('practice-form').onsubmit=async event=>{
   event.preventDefault();if(pending)return;
   pending=true;const s=setup();$('practice-fly').disabled=true;

@@ -45,18 +45,16 @@ export function recordKey({course,map,type,difficulty,weather,track}){
  return course==='slalom'&&['waves','switchback'].includes(track)?key+'.'+track:key;
 }
 export function getBest(storage,setup){
- try{
-  const r=JSON.parse(storage?.getItem(recordKey(setup))||'null');
-  if(r&&Number.isFinite(r.time)&&r.time>0&&Array.isArray(r.splits)&&r.splits.length===8&&
-    r.splits.every((v,i)=>Number.isFinite(v)&&v>(i?r.splits[i-1]:0))&&r.splits[7]===r.time){
-   // Original records carry split times only. A bad path must not erase them.
-   const track=r.trace;
-   if(!Array.isArray(track)||track.length<6||track.length>3610||track.length%3!==0||
-      track.length/3!==Math.ceil((r.time-1e-6)*2)+1||!track.every(n=>Number.isFinite(n)&&Math.abs(n)<1e6))delete r.trace;
-   return r;
-  }
- }catch{}
- return null;
+ try{return validatedBest(JSON.parse(storage?.getItem(recordKey(setup))||'null'));}catch{return null;}
+}
+export function validatedBest(r){
+ if(!r||!Number.isFinite(r.time)||r.time<=0||!Array.isArray(r.splits)||r.splits.length!==8||
+  !r.splits.every((v,i)=>Number.isFinite(v)&&v>(i?r.splits[i-1]:0))||r.splits[7]!==r.time)return null;
+ // Original records carry split times only. A bad path must not erase them.
+ const clean={time:r.time,splits:r.splits},track=r.trace;
+ if(Array.isArray(track)&&track.length>=6&&track.length<=3610&&track.length%3===0&&
+    track.length/3===Math.ceil((r.time-1e-6)*2)+1&&track.every(n=>Number.isFinite(n)&&Math.abs(n)<1e6))clean.trace=track;
+ return clean;
 }
 export function formatTime(seconds){
  const cs=Math.round(Math.max(0,seconds)*100);

@@ -17,6 +17,12 @@
 - **,** goes back about ten simulation seconds, **.** saves one point and **Numpad 0** returns there. These actions are rebindable. Pause also provides buttons. Returning from the pause, review or crash screen lets you inspect the restored state before you resume. Rewinding excludes that attempt from records. A new start clears both the saved point and rewind history.
 - Automatic checkpoints cover up to 45 seconds at one-second intervals with a 24 MiB budget for shared simulator memory blocks. Only the current practice instance can use these buffers. Restoring an earlier point discards the later branch. The manual point keeps its own route and survives a jump to the start.
 
+## Saving and sharing a practice setup
+
+- In **비행 연습**, select **☆ 즐겨찾기** to keep up to 24 combinations in this browser. Select the filled star to unpin. Open **기록실** to filter by aircraft, inspect personal bests and ring splits, or select a row to reload its conditions. Starting the flight is always a separate action.
+- **링크 복사** includes the aircraft, map, weather and applicable course options. For example, `/?screen=practice&aircraft=16&map=stalingrad&course=slalom&track=waves&difficulty=normal&weather=0` opens the altitude course. The link keeps the current host and access requirements. It excludes personal history, other URL parameters and device settings. Where clipboard access is unavailable, a selectable link appears.
+- **기록실 → 백업 저장** creates a local JSON file with favourites, best times, splits and available best paths. Select **백업 가져오기** to merge the file on another device or site. Existing favourites are kept and faster times win. Invalid items are skipped. The file excludes account details, live checkpoints, control preferences and unrelated browser storage. The file limit is 16 MiB.
+
 ## Review and performance
 
 - Select **비행 기록** from pause or the crash screen to examine up to three minutes of flight. Drag the plot or use the keyboard slider. Seven readouts follow the cursor. After passing a ring, expand **링별 통과 기록** for each segment, cumulative time and difference from the previous personal best. Landing completion uses ground speed, so stopping in a crosswind counts. The simulation samples four times a second and retains the final impact. Changing aircraft, restarting or leaving clears the history.
@@ -40,3 +46,5 @@ Run `node tests/pilot-practice.mjs`, `node tests/maneuver-stick.mjs`, `node test
 
 
 Run `node tests/practice-replay.mjs` for rewind and replay coverage. Add `--extended` for all 17 aircraft on both maps, both wind settings on approach, all six course variations per map, and nine free-flight starts per aircraft. The course tests use a scripted pilot in calm weather and compare the recorded path against the last gate. Approach measurements end when the aid releases at 55 m above the field.
+
+Run `node tests/practice-book.mjs` for link round trips, pin limits, invalid imports, record comparison and storage failure handling.

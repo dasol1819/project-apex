@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="aircraft-tree-immersive.css?v=2">
 <link rel="stylesheet" href="academy.css">
 <link rel="stylesheet" href="aircraft-inspector.css?v=3">
-<link rel="stylesheet" href="practice.css?v=replay-2">
+<link rel="stylesheet" href="practice.css?v=book-1">
 </head>
 <body class="preflight">
 <div class="icon-definitions" aria-hidden="true">
@@ -1321,6 +1321,27 @@
   <div class="review-row"><span>그래프 또는 경로를 눌러 시점을 선택하세요.</span><button type="button" id="review-export" class="secondary">CSV 저장</button></div>
  </div>
 </dialog>
+<dialog id="book-dialog" aria-labelledby="book-title">
+ <header class="dialog-head">
+  <div><span class="section-kicker">APEX / LOGBOOK</span><h2 id="book-title">연습 기록실</h2></div>
+  <button type="button" id="book-close" aria-label="연습 기록실 닫기"><svg class="ui-icon" viewBox="0 0 24 24"><use href="#i-close"></use></svg></button>
+ </header>
+ <div class="book-content">
+  <div class="book-controls">
+   <select aria-label="목록 종류" id="book-filter"><option value="pins">즐겨찾기</option><option value="records">개인 최고 기록</option></select>
+   <select aria-label="기체 필터" id="book-type"><option value="">전체 기체</option></select>
+   <span id="book-count"></span>
+  </div>
+  <div id="book-list"></div>
+  <p id="book-status" role="status"></p>
+  <p class="book-hint">목록에서 선택하면 연습 조건을 불러옵니다. 다른 기기나 사이트로 옮길 때는 즐겨찾기와 최고 기록을 파일로 저장하세요. 가져올 때는 더 빠른 기록을 유지합니다.</p>
+  <div class="book-actions">
+   <button type="button" id="book-save">백업 저장</button>
+   <button type="button" id="book-load">백업 가져오기</button>
+   <input type="file" id="book-file" accept=".json,application/json" hidden>
+  </div>
+ </div>
+</dialog>
  <dialog id="practice-dialog" aria-labelledby="practice-title">
  <form id="practice-form">
   <header class="dialog-head">
@@ -1353,6 +1374,13 @@
     <canvas id="course-plot" width="660" height="248" aria-hidden="true"></canvas>
     <h3 id="course-title"></h3>
     <p id="course-copy"></p><p id="course-best"></p>
+    <div id="plan-actions" hidden>
+     <button type="button" id="plan-pin" aria-pressed="false">☆ 즐겨찾기</button>
+     <button type="button" id="plan-book">기록실</button>
+     <button type="button" id="plan-link">링크 복사</button>
+    </div>
+    <input id="plan-url" aria-label="연습 조건 링크" readonly hidden>
+    <p id="plan-note" role="status"></p>
    </section>
   </div>
   <footer><div><div id="practice-renderer"></div><small>단독 비행 · 계정 보상 없음</small></div>
