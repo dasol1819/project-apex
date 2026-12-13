@@ -1,4 +1,36 @@
 """Exercise the shipped entry point, both renderers and return navigation."""
+import json
+
+
+def check_book(page, out, lite):
+    page.locator("#practice-track").select_option("waves")
+    page.locator("#plan-pin").click()
+    assert page.locator("#plan-pin").get_attribute("aria-pressed")=="true"
+    page.locator("#practice-track").select_option("classic")
+    page.locator("#plan-book").click()
+    assert page.locator("#book-dialog").evaluate("d=>d.scrollWidth<=d.clientWidth+1")
+    page.locator("#book-type").select_option("0")
+    assert page.locator(".book-row").count()==0
+    page.locator("#book-type").select_option("16")
+    assert page.locator(".book-row").count()==1
+    page.screenshot(path=str(out/f"book-{'lite' if lite else '3d'}.png"))
+    with page.expect_download() as download:
+        page.locator("#book-save").click()
+    data=json.loads(download.value.path().read_text())
+    assert data["pins"][0]["track"]=="waves" and not data["records"]
+    page.locator(".book-row").click()
+    assert page.locator("#practice-track").input_value()=="waves"
+    page.locator("#plan-pin").click()
+    page.locator("#plan-book").click()
+    assert page.locator(".book-row").count()==0
+    page.locator("#book-file").set_input_files({
+        "name":"practice.json","mimeType":"application/json","buffer":json.dumps(data).encode()})
+    page.wait_for_selector(".book-row")
+    assert "+1" in page.locator("#book-status").inner_text()
+    page.locator("#book-close").click()
+    page.locator("#practice-track").select_option("classic")
+
+
 def check_school(browser, base, out):
     results = []
     for lite in (False, True):
@@ -19,6 +51,7 @@ def check_school(browser, base, out):
         page.locator("[data-course=slalom]").click()
         assert page.locator("#practice-track option").count()==3
         assert page.locator("#practice-ghost").is_checked()
+        check_book(page,out,lite)
         page.screenshot(path=str(out/f"school-{'lite' if lite else '3d'}.png"))
         page.locator("#practice-fly").click()
         page.wait_for_selector(".practice-active #practice-strip")

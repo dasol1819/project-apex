@@ -217,3 +217,44 @@ body:not(.practice-active) #level-flight{display:none}
 @media(max-height:500px) and (orientation:landscape){
  .compact-flight #pilot-fine-indicator{top:auto;bottom:calc(10px + var(--safe-bottom))}
 }
+
+/* Saved practice conditions and the local record browser */
+#plan-actions,.book-controls,.book-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#plan-actions{margin-top:16px;padding-top:14px;border-top:1px solid #84bdd534}
+#plan-actions button,#book-dialog button,#book-dialog select{border:1px solid #84bdd54a;border-radius:6px;color:#d3e9f4;background:#1c3546;min-height:44px;padding:8px 12px;font-size:14px}
+#plan-actions button{flex:auto;padding:7px 8px;white-space:nowrap}
+#plan-actions button:hover,#book-dialog button:hover{background:#25485d;border-color:#93d6e7}
+#plan-actions button[aria-pressed=true]{color:#ffda99;border-color:#f9ba6c80;background:#4c402c70}
+#plan-url{width:100%;min-width:0;padding:10px;margin-top:12px}
+#course-card #plan-note:not(:empty),#book-status:not(:empty){margin-top:10px;color:#93e2d8;font-size:13px;line-height:1.6}
+#book-dialog{width:min(620px,calc(100vw - 20px));height:auto;max-height:calc(100dvh - 20px);overflow:auto;background:#101e2a;color:#e8f5ff;border-radius:10px;overscroll-behavior:contain}
+#book-dialog[open]{display:block;height:fit-content;margin:auto}
+#book-dialog::backdrop{background:#020914ac}
+#book-dialog .dialog-head{height:auto;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 22px;position:sticky;top:0;background:#101e2a;z-index:1}
+#book-title{font-size:23px;margin:4px 0 0}
+#book-close{display:grid;place-items:center;min-width:44px}
+#book-dialog #book-close{padding:8px}
+.book-content{padding:16px 22px 20px}
+#book-dialog select{min-width:0;max-width:100%;padding-right:25px}
+#book-dialog :focus-visible{outline:2px solid #99e9fb;outline-offset:2px}
+#book-count{color:#98b3c5;font-size:13px;margin-left:auto}
+#book-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;max-height:50dvh;overflow:auto;padding:4px;margin:12px -4px}
+#book-dialog .book-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:14px;background:#142b3b}
+#book-dialog .book-row:hover{background:#1d3c50}
+.book-row b{display:block;color:#e8f6ff;font-size:15px;margin-bottom:6px;white-space:normal}
+.book-row small,.book-hint,.book-empty{font:400 13px/1.65 system-ui;color:#acc6d6;white-space:normal;word-break:keep-all}
+.book-row strong{color:#a2eee3;font:600 14px var(--mono);white-space:nowrap}
+#book-list summary{font-size:13px;color:#acd6e6;cursor:pointer;padding:10px 4px}
+#book-list details div{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:8px;font:12px var(--mono);color:#cbdbe9;padding:4px}
+#book-status:empty{display:none}
+.book-empty{padding:18px 12px;background:#0b1924;border-radius:6px;text-align:center}
+.book-hint{border-top:1px solid #7396a34a;padding-top:14px;margin:12px 0}
+#book-dialog button:disabled{opacity:.45}
+#book-dialog [hidden]{display:none!important}
+@media(max-width:520px){
+ #book-dialog .dialog-head,.book-content{padding:12px 14px}
+ #book-dialog select{flex:1 1 105px;padding-left:6px}
+ .book-actions button{flex:1}
+ #book-dialog .book-row{padding:12px 9px}
+ #plan-actions button{font-size:13px}
+}
